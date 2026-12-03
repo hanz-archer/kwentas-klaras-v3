@@ -2,13 +2,14 @@
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   devtools: { enabled: process.env.NODE_ENV !== 'production' },
+  // Note: @nuxt/content / @nuxt/hints / @nuxt/test-utils are intentionally
+  // NOT loaded here. They are dev/test-only modules and @nuxt/content pulls
+  // in better-sqlite3, whose open handle prevents `nuxt build` from exiting
+  // on Vercel (build hangs after [success] [nitro]). See docs/VERCEL_DEPLOYMENT.md.
   modules: [
-    '@nuxt/content',
     '@nuxt/eslint',
-    '@nuxt/hints',
     '@nuxt/image',
     '@nuxt/scripts',
-    '@nuxt/test-utils',
     '@nuxt/ui',
   ],
 
@@ -62,11 +63,6 @@ export default defineNuxtConfig({
 
   nitro: {
     preset: 'vercel',
-    externals: {
-      inline: [
-        'better-sqlite3',
-      ],
-    },
     routeRules: {
       '/api/**': {
         headers: {
