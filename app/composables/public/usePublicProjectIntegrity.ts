@@ -1,5 +1,5 @@
 import type { PublicProjectIntegrity } from '~/types/audit/publicIntegrity'
-import { PUBLIC_INTEGRITY_STATUS } from '~/constants/audit/integrityStatus'
+import { integrityClientCache } from '~/utils/audit/integrityClientCache'
 
 export const usePublicProjectIntegrity = () => {
   const integrity = ref<PublicProjectIntegrity | null>(null)
@@ -12,6 +12,12 @@ export const usePublicProjectIntegrity = () => {
       return null
     }
 
+    // Never show another project's result; show this project's last result right away
+    // (when we have one) and refresh it in the background.
+    if (integrity.value?.projectId !== projectId) {
+      integrity.value = import.meta.client ? (integrityClientCache.get(projectId) ?? null) : null
+    }
+
     checking.value = true
     errorMessage.value = ''
     try {
@@ -20,6 +26,9 @@ export const usePublicProjectIntegrity = () => {
         `/api/public/projects/${projectId}/integrity${query}`
       )
       integrity.value = response.integrity
+      if (import.meta.client) {
+        integrityClientCache.set(projectId, response.integrity)
+      }
       return response.integrity
     } catch (error: unknown) {
       const err = error as { data?: { message?: string }; message?: string }
@@ -35,26 +44,11 @@ export const usePublicProjectIntegrity = () => {
     return fetchIntegrity(projectId, true)
   }
 
-  const statusClass = computed(() => {
-    const status = integrity.value?.status
-    if (status === PUBLIC_INTEGRITY_STATUS.VERIFIED || status === PUBLIC_INTEGRITY_STATUS.SEALED) {
-      return 'bg-emerald-50 text-emerald-800 border-emerald-100'
-    }
-    if (status === PUBLIC_INTEGRITY_STATUS.FAILED) {
-      return 'bg-red-50 text-red-800 border-red-100'
-    }
-    if (status === PUBLIC_INTEGRITY_STATUS.PENDING) {
-      return 'bg-amber-50 text-amber-800 border-amber-100'
-    }
-    return 'bg-gray-50 text-gray-600 border-gray-100'
-  })
-
   return {
     integrity,
     checking,
     errorMessage,
     fetchIntegrity,
     verifyProject,
-    statusClass,
   }
 }

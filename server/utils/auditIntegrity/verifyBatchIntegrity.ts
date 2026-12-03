@@ -53,6 +53,8 @@ export const verifyBatchIntegrity = async (input: {
    * Activity digests + Merkle + OTS still run.
    */
   checkLiveProjectAndFinancial?: boolean
+  /** Ask the OpenTimestamps calendar to confirm. Defaults to true; older batches pass false. */
+  confirmOnCalendar?: boolean
 }): Promise<BatchIntegrityVerifyResult> => {
   const checkLive = input.checkLiveProjectAndFinancial !== false
   const ordered = [...input.batchActivities].sort(
@@ -172,7 +174,9 @@ export const verifyBatchIntegrity = async (input: {
   } else if (!input.otsProof) {
     detail = INTEGRITY_VERIFY_DETAIL.NO_OTS_PROOF
   } else {
-    const ots = await verifyDigestHexProof(input.merkleRoot, input.otsProof)
+    const ots = await verifyDigestHexProof(input.merkleRoot, input.otsProof, {
+      confirmOnCalendar: input.confirmOnCalendar,
+    })
     otsOk = ots.ok
     detail = ots.detail
   }

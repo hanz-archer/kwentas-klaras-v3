@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { aggregateHistoricalBatchVerify } from '../aggregateHistoricalBatchVerify'
 import type { BatchIntegrityVerifyResult } from '../verifyBatchIntegrity'
 import { INTEGRITY_HISTORY_SCOPE } from '../../../../app/constants/audit/integrityHistoryScope'
+import { INTEGRITY_VERIFY_DETAIL } from '../../../../app/constants/audit/integrityVerifyDetail'
 
 const okResult = (detail = 'Bitcoin attested'): BatchIntegrityVerifyResult => ({
   merkleOk: true,
@@ -54,7 +55,7 @@ describe('aggregateHistoricalBatchVerify', () => {
     assert.equal(aggregate.historyBatchCount, 2)
     assert.equal(aggregate.historyVerifiedCount, 2)
     assert.equal(aggregate.historyFailedCount, 0)
-    assert.match(aggregate.detail || '', /2 sealed batches checked/)
+    assert.match(aggregate.detail || '', /2 saved versions checked/)
   })
 
   it('fails the project when any older batch fails', () => {
@@ -69,12 +70,12 @@ describe('aggregateHistoricalBatchVerify', () => {
         batchId: 'older',
         isLatest: false,
         checkLiveProjectAndFinancial: false,
-        result: failResult('Activity history altered'),
+        result: failResult(INTEGRITY_VERIFY_DETAIL.ACTIVITY_HASH_MISMATCH),
       },
     ])
     assert.equal(aggregate.verified, false)
     assert.equal(aggregate.historyFailedCount, 1)
-    assert.match(aggregate.detail || '', /1 batch failed/)
-    assert.match(aggregate.detail || '', /Activity history altered/)
+    assert.match(aggregate.detail || '', /1 version did not match/)
+    assert.match(aggregate.detail || '', new RegExp(INTEGRITY_VERIFY_DETAIL.ACTIVITY_HASH_MISMATCH))
   })
 })

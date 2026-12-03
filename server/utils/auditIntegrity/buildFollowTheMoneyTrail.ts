@@ -1,4 +1,5 @@
 import {
+  FOLLOW_THE_MONEY_APPROPRIATION_DETAIL,
   FOLLOW_THE_MONEY_SEALED,
   FOLLOW_THE_MONEY_STEP_LABEL,
   FOLLOW_THE_MONEY_UNSEALED,
@@ -70,7 +71,7 @@ export const buildFollowTheMoneyTrail = (input: {
     label: FOLLOW_THE_MONEY_STEP_LABEL.APPROPRIATION,
     amount: input.appropriation,
     date: null,
-    detail: 'Original project appropriation',
+    detail: FOLLOW_THE_MONEY_APPROPRIATION_DETAIL,
     sealed: true,
     sealedLabel: FOLLOW_THE_MONEY_SEALED,
     recordId: null,

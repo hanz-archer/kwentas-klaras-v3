@@ -1,15 +1,15 @@
 import { PUBLIC_INTEGRITY_STATUS, type PublicIntegrityStatus } from './integrityStatus'
 
 export const PUBLIC_INTEGRITY_HELPER_DEFAULT =
-  'This confirms sealed project data and activity history still match what is on file.'
+  'These records are protected, so any later change to them would be detected.'
 
 export const PUBLIC_INTEGRITY_HELPER: Record<PublicIntegrityStatus, string> = {
-  [PUBLIC_INTEGRITY_STATUS.NONE]: 'No sealed project records yet for this project.',
+  [PUBLIC_INTEGRITY_STATUS.NONE]: 'No updates have been recorded for this project yet.',
   [PUBLIC_INTEGRITY_STATUS.PENDING]:
-    'A newer activity was just recorded and is being sealed automatically. Wait a few seconds — the check refreshes on its own. This is normal after an edit — not tampering.',
+    'A new update was just saved and is being protected. This takes a few seconds and refreshes by itself. It is normal after an edit and is not a sign of tampering.',
   [PUBLIC_INTEGRITY_STATUS.SEALED]: PUBLIC_INTEGRITY_HELPER_DEFAULT,
   [PUBLIC_INTEGRITY_STATUS.VERIFIED]:
-    'Check passed — every sealed batch for this project still matches (not only the latest seal).',
+    'We re-checked every saved version of this project’s records and none of them have been changed.',
   [PUBLIC_INTEGRITY_STATUS.FAILED]:
-    'Check failed — a sealed batch no longer matches (project data, money rows, activity history, or a missing seal leaf).',
+    'Something no longer matches what was saved: project details, budget or payment records, or the update history.',
 }

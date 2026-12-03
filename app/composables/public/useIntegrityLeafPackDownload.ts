@@ -1,12 +1,16 @@
+import { INTEGRITY_DOWNLOAD_ERROR_FALLBACK } from '~/constants/audit/integrityPanelCopy'
+import { resolveLeafPackKind } from '~/utils/audit/resolveLeafPackKind'
+
 export const useIntegrityLeafPackDownload = () => {
   const downloading = ref(false)
   const errorMessage = ref('')
 
   const downloadLeafPack = async (
     projectId: string,
-    kind: string,
+    rawKind: string,
     leafId: string
   ) => {
+    const kind = resolveLeafPackKind(rawKind)
     downloading.value = true
     errorMessage.value = ''
     try {
@@ -15,7 +19,7 @@ export const useIntegrityLeafPackDownload = () => {
         { method: 'GET' }
       )
       if (!response.ok) {
-        let message = 'Failed to download verify pack'
+        let message = INTEGRITY_DOWNLOAD_ERROR_FALLBACK
         try {
           const body = (await response.json()) as { message?: string; statusMessage?: string }
           message = body.message || body.statusMessage || message
@@ -41,7 +45,7 @@ export const useIntegrityLeafPackDownload = () => {
       URL.revokeObjectURL(url)
     } catch (error: unknown) {
       errorMessage.value =
-        error instanceof Error ? error.message : 'Failed to download verify pack'
+        error instanceof Error ? error.message : INTEGRITY_DOWNLOAD_ERROR_FALLBACK
       console.error('[useIntegrityLeafPackDownload] download failed', {
         projectId,
         kind,

@@ -101,7 +101,7 @@ Live check now loads **every** seal batch for the project, re-checks activity di
 | --- | --- |
 | Latest batch | Also compares live project + financial snapshots (catches silent DB edits) |
 | Older batches | Activity + Merkle + OTS only (so later legitimate edits/re-seals do not false-fail) |
-| UI | Badge **All sealed history verified**; technical panel shows `N of M batches still match` |
+| UI | Badge **Nothing has been changed**; details show `N of M saved versions still match` (see `docs/integrity-public-ui.md`) |
 | API | `historyScope`, `historyBatchCount`, `historyVerifiedCount`, `historyFailedCount`, `batchResults` |
 
 Still optional later: explicit “incomplete” when leaf id lists are stored on the batch; dedicated unavailable status when OTS calendars are down across all batches.
@@ -147,7 +147,7 @@ Still optional later: atomic claim/lock hardening for dual seal workers; richer 
 
 ## 6. Follow-the-money on the public page — **done**
 
-Integrity panel trail: appropriation → additional budgets → obligations → disbursements (amounts + sealed badges). Download inclusion pack per sealed money row.
+Record check trail: original budget → additional budgets → money committed → money paid out (amounts + protected badges), shown as an event timeline. Download inclusion pack per protected money row.
 
 ---
 

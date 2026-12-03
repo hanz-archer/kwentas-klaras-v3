@@ -1,4 +1,6 @@
 import OpenTimestamps from 'opentimestamps'
+import { INTEGRITY_OTS_DETAIL } from '../../../app/constants/audit/integrityOpenTimestampsCopy'
+import { confirmOtsOnCalendar } from './confirmOtsOnCalendar'
 
 /**
  * Thin OpenTimestamps wrapper.
@@ -20,10 +22,17 @@ export const stampDigestHex = async (digestHex: string): Promise<string> => {
   return Buffer.from(bytes).toString('base64')
 }
 
+/**
+ * Check the stamp file matches the digest locally; optionally ask the calendar to confirm.
+ * Older saved versions skip the calendar (`confirmOnCalendar: false`) to keep checks fast.
+ */
 export const verifyDigestHexProof = async (
   digestHex: string,
-  otsProofBase64: string
+  otsProofBase64: string,
+  options: { confirmOnCalendar?: boolean } = {}
 ): Promise<{ ok: boolean; detail: string }> => {
+  const confirmOnCalendar = options.confirmOnCalendar !== false
+
   try {
     const hash = Buffer.from(digestHex, 'hex')
     const proofBytes = Buffer.from(otsProofBase64, 'base64')
@@ -37,34 +46,29 @@ export const verifyDigestHexProof = async (
     // Digest must match before calendar/Bitcoin upgrade
     const stampedDigest = Buffer.from(stamped.fileDigest())
     if (!stampedDigest.equals(hash)) {
-      return { ok: false, detail: 'OpenTimestamps proof digest does not match Merkle root' }
+      return { ok: false, detail: INTEGRITY_OTS_DETAIL.DIGEST_MISMATCH }
     }
 
-    try {
-      const results = await OpenTimestamps.verify(stamped, original, {
-        ignoreBitcoinNode: true,
-      })
-
-      if (results && Object.keys(results).length > 0) {
-        return {
-          ok: true,
-          detail: 'OpenTimestamps proof confirmed against Bitcoin calendars',
-        }
-      }
-    } catch (verifyError: unknown) {
-      // Fresh stamps often lack a Bitcoin attestation yet — digest match is enough
-      const message =
-        verifyError instanceof Error ? verifyError.message : 'OpenTimestamps upgrade pending'
-      console.warn('[openTimestampsClient] calendar confirmation pending', { error: message })
+    if (!confirmOnCalendar) {
+      return { ok: true, detail: INTEGRITY_OTS_DETAIL.DIGEST_MATCHES }
     }
+
+    const confirmed = await confirmOtsOnCalendar({
+      cacheKey: `${digestHex}:${otsProofBase64}`,
+      stamped,
+      original,
+    })
 
     return {
       ok: true,
-      detail: 'OpenTimestamps proof present (full Bitcoin confirmation may still be pending)',
+      detail: confirmed
+        ? INTEGRITY_OTS_DETAIL.CONFIRMED
+        : INTEGRITY_OTS_DETAIL.CONFIRMATION_PENDING,
     }
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : 'OpenTimestamps verify failed'
     console.error('[openTimestampsClient] verify failed', { error: message })
-    return { ok: false, detail: message }
+    // Technical message stays in the log; the public only sees plain wording.
+    return { ok: false, detail: INTEGRITY_OTS_DETAIL.VERIFY_FAILED }
   }
 }

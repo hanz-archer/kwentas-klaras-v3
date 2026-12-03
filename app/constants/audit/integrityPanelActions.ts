@@ -1,3 +1,5 @@
-export const INTEGRITY_PANEL_RECHECK_LABEL = 'Recheck'
+export const INTEGRITY_PANEL_RECHECK_LABEL = 'Check again'
 export const INTEGRITY_PANEL_CHECKING_LABEL = 'Checking…'
-export const INTEGRITY_PANEL_ACCORDION_HINT = 'Tap to view details'
+export const INTEGRITY_PANEL_ACCORDION_HINT = 'Tap to see details'
+export const INTEGRITY_PANEL_EXPAND_LABEL = 'View details'
+export const INTEGRITY_PANEL_COLLAPSE_LABEL = 'Hide details'

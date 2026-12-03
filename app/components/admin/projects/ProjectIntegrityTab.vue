@@ -17,7 +17,7 @@
             <div>
               <h3 class="text-xl font-bold text-gray-900">Record Integrity</h3>
               <p class="text-xs text-gray-500">
-                Sealed activity history (same check constituents use on the public page)
+                Protected activity history (the same check constituents see on the public page)
               </p>
             </div>
           </div>
@@ -39,10 +39,7 @@
         </div>
       </div>
       <div class="p-6">
-        <PublicProjectIntegrityPanel
-          :project-id="projectId"
-          always-show-timeline
-        />
+        <PublicProjectIntegrityPanel :project-id="projectId" />
       </div>
     </div>
   </div>

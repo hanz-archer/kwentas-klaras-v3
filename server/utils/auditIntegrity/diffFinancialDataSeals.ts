@@ -2,6 +2,7 @@ import {
   INTEGRITY_FINANCIAL_FIELD_LABEL,
   type IntegrityFinancialFieldKey,
 } from '../../../app/constants/audit/integrityFinancialFieldLabels'
+import { INTEGRITY_DIFF_COPY } from '../../../app/constants/audit/integrityDiffCopy'
 import {
   INTEGRITY_FINANCIAL_KIND_LABEL,
   INTEGRITY_FINANCIAL_KIND_ORDER,
@@ -79,11 +80,11 @@ const compareKind = (
     if (!currentIds.has(id)) {
       alterations.push({
         field: `${kind}.${id}.removed`,
-        label: `${recordLabel(kind, sealedMap[id].snapshot)} removed`,
+        label: `${recordLabel(kind, sealedMap[id].snapshot)} ${INTEGRITY_DIFF_COPY.REMOVED_SUFFIX}`,
         sealedValue: sealedMap[id].snapshot
           ? formatValue(sealedMap[id].snapshot!.amount)
           : sealedMap[id].hash.slice(0, 12),
-        currentValue: '(missing)',
+        currentValue: INTEGRITY_DIFF_COPY.VALUE_REMOVED,
       })
       continue
     }
@@ -97,7 +98,7 @@ const compareKind = (
     } else {
       alterations.push({
         field: `${kind}.${id}.hash`,
-        label: `${recordLabel(kind, sealedEntry.snapshot)} altered`,
+        label: `${recordLabel(kind, sealedEntry.snapshot)} ${INTEGRITY_DIFF_COPY.CHANGED_SUFFIX}`,
         sealedValue: sealedEntry.hash.slice(0, 12) + '…',
         currentValue: currentEntry.hash.slice(0, 12) + '…',
       })
@@ -110,8 +111,8 @@ const compareKind = (
     }
     alterations.push({
       field: `${kind}.${id}.added`,
-      label: `${recordLabel(kind, currentMap[id].snapshot)} added after seal`,
-      sealedValue: '(not sealed)',
+      label: `${recordLabel(kind, currentMap[id].snapshot)} ${INTEGRITY_DIFF_COPY.ADDED_SUFFIX}`,
+      sealedValue: INTEGRITY_DIFF_COPY.VALUE_NOT_PROTECTED,
       currentValue: currentMap[id].snapshot
         ? formatValue(currentMap[id].snapshot!.amount)
         : currentMap[id].hash.slice(0, 12),

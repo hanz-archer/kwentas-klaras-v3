@@ -5,6 +5,10 @@ import {
   type IntegrityTimelineStepKind,
   type IntegrityTimelineTone,
 } from '../../../app/constants/audit/integrityTimeline'
+import {
+  formatTimelineProtectedDetail,
+  formatTimelineRecordedDetail,
+} from '../../../app/constants/audit/integrityTimelineDetailCopy'
 import { INTEGRITY_VERIFY_DETAIL } from '../../../app/constants/audit/integrityVerifyDetail'
 
 export interface PublicIntegrityTimelineStep {
@@ -30,9 +34,10 @@ export const buildPublicIntegrityTimeline = (input: {
     return steps
   }
 
-  const recordedDetail = input.actorSummary
-    ? `${input.activityCount} activit${input.activityCount === 1 ? 'y' : 'ies'} on file · latest actor: ${input.actorSummary}`
-    : `${input.activityCount} activit${input.activityCount === 1 ? 'y' : 'ies'} on file`
+  const recordedDetail = formatTimelineRecordedDetail({
+    activityCount: input.activityCount,
+    actorSummary: input.actorSummary,
+  })
 
   steps.push({
     kind: INTEGRITY_TIMELINE_STEP.RECORDED,
@@ -51,7 +56,10 @@ export const buildPublicIntegrityTimeline = (input: {
     steps.push({
       kind: INTEGRITY_TIMELINE_STEP.SEALED,
       label: INTEGRITY_TIMELINE_LABELS[INTEGRITY_TIMELINE_STEP.SEALED],
-      detail: `${input.sealedCount} of ${input.activityCount} sealed`,
+      detail: formatTimelineProtectedDetail({
+        sealedCount: input.sealedCount,
+        activityCount: input.activityCount,
+      }),
       at: sealedAt,
       tone: INTEGRITY_TIMELINE_TONE.SUCCESS,
     })

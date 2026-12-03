@@ -121,3 +121,10 @@ npm run test:unit
 | Follow-the-money trail | `server/utils/auditIntegrity/__tests__/buildFollowTheMoneyTrail.test.ts` |
 | Seal history rows | `server/utils/auditIntegrity/__tests__/buildSealHistoryEntries.test.ts` |
 | Leaf inclusion pack | `server/utils/auditIntegrity/__tests__/buildLeafInclusionPack.test.ts` |
+| Plain-language Record check UI | `app/utils/audit/__tests__/resolveIntegrityPanelState.test.ts` (+ siblings, see `docs/integrity-public-ui.md`) |
+| TTL cache (calendar + client) | `app/utils/audit/__tests__/createTtlCache.test.ts` |
+| Money trail collapse / copy | `app/utils/audit/__tests__/selectVisibleItems.test.ts`, `app/constants/audit/__tests__/followTheMoneyCopy.test.ts` |
+
+## Calendar confirmation (speed)
+
+Live verify no longer waits on the OpenTimestamps calendar for every saved version. Only the latest version is confirmed (`confirmOtsOnCalendar`: 3 s timeout, 10 min cache); older versions check the stamp file against the protection code locally. A timeout reports "confirmation pending", never tampering. Constants: `app/constants/audit/integrityVerifySpeed.ts`.

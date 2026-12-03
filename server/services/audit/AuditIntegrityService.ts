@@ -19,7 +19,7 @@ import { buildMerkleRoot } from '../../utils/auditIntegrity/merkleTree'
 import { mapPublicIntegrityStatus } from '../../utils/auditIntegrity/mapPublicIntegrityStatus'
 import { buildPublicIntegrityTimeline } from '../../utils/auditIntegrity/buildPublicIntegrityTimeline'
 import { stampDigestHex } from '../../utils/auditIntegrity/openTimestampsClient'
-import { verifyBatchIntegrity } from '../../utils/auditIntegrity/verifyBatchIntegrity'
+import { verifyProjectBatches } from '../../utils/auditIntegrity/verifyProjectBatches'
 import type { ProjectIntegrityAlteration } from '../../utils/auditIntegrity/diffProjectIntegritySnapshots'
 import {
   projectDataHashesToLeafList,
@@ -170,11 +170,25 @@ export class AuditIntegrityService {
   }
 
   async getProjectIntegrity(projectId: string, runVerify: boolean) {
-    const activities = await this.activityRepo.findByProjectId(projectId)
+    // One round trip for everything that does not depend on another query.
+    const [activities, project, budgetRows, obligationRows, disbursementRows] =
+      await Promise.all([
+        this.activityRepo.findByProjectId(projectId),
+        this.projectRepo.findById(projectId),
+        this.budgetRepo.findByProjectId(projectId),
+        this.obligationRepo.findByProjectId(projectId),
+        this.disbursementRepo.findByProjectId(projectId),
+      ])
     const sealed = activities.filter((activity) => activity.batchId && activity.integrityHash)
-    const batches = await this.batchRepo.findAllForProject(projectId)
+    const batchIds = [
+      ...new Set(
+        activities
+          .map((activity) => activity.batchId)
+          .filter((batchId): batchId is string => Boolean(batchId))
+      ),
+    ]
+    const batches = await this.batchRepo.findManyByIds(batchIds)
     const batch = batches[0] ?? null
-    const project = await this.projectRepo.findById(projectId)
 
     let verified: boolean | null = null
     let verifyDetail: string | null = null
@@ -194,39 +208,24 @@ export class AuditIntegrityService {
     if (runVerify && batches.length > 0 && sealed.length > 0) {
       const payload = project ? this.toPayload(project) : null
       const currentProjectDataHash = payload ? hashProjectPayload(payload) : null
-      const currentFinancialSeals = await this.buildFinancialSealsForProjects([projectId])
+      const currentFinancialSeals = await this.buildFinancialSealsFromRows({
+        budgets: budgetRows.map((row) => this.toBudgetPayload(row)),
+        obligations: obligationRows.map((row) => this.toObligationPayload(row)),
+        disbursements: disbursementRows.map((row) => this.toDisbursementPayload(row)),
+      })
       const currentProjectSnapshot = payload
         ? toProjectIntegritySnapshot(payload)
         : null
 
-      const perBatch = []
-      for (let index = 0; index < batches.length; index += 1) {
-        const historicalBatch = batches[index]
-        const isLatest = index === 0
-        const projectBatchActivities = sealed.filter(
-          (activity) => activity.batchId === historicalBatch.id
-        )
-        const batchActivities = await this.activityRepo.findByBatchId(historicalBatch.id)
-        const result = await verifyBatchIntegrity({
-          projectId,
-          projectActivities: projectBatchActivities,
-          batchActivities,
-          merkleRoot: historicalBatch.merkleRoot,
-          otsProof: historicalBatch.otsProof,
-          projectDataHashesJson: historicalBatch.projectDataHashes,
-          financialDataHashesJson: historicalBatch.financialDataHashes,
-          currentProjectDataHash: isLatest ? currentProjectDataHash : null,
-          currentProjectSnapshot: isLatest ? currentProjectSnapshot : null,
-          currentFinancialSeals: isLatest ? currentFinancialSeals : null,
-          checkLiveProjectAndFinancial: isLatest,
-        })
-        perBatch.push({
-          batchId: historicalBatch.id,
-          isLatest,
-          checkLiveProjectAndFinancial: isLatest,
-          result,
-        })
-      }
+      const perBatch = await verifyProjectBatches({
+        projectId,
+        batches,
+        sealedActivities: sealed,
+        loadBatchActivities: (batchId) => this.activityRepo.findByBatchId(batchId),
+        currentProjectDataHash,
+        currentProjectSnapshot,
+        currentFinancialSeals,
+      })
 
       const aggregate = aggregateHistoricalBatchVerify(perBatch)
       verified = aggregate.verified
@@ -270,11 +269,6 @@ export class AuditIntegrityService {
       actorSummary,
     })
 
-    const [budgetRows, obligationRows, disbursementRows] = await Promise.all([
-      this.budgetRepo.findByProjectId(projectId),
-      this.obligationRepo.findByProjectId(projectId),
-      this.disbursementRepo.findByProjectId(projectId),
-    ])
     const sealedFinancial = parseFinancialDataSealMap(batch?.financialDataHashes)
     const moneyTrail = buildFollowTheMoneyTrail({
       appropriation: project?.appropriation ?? 0,
@@ -357,6 +351,15 @@ export class AuditIntegrityService {
       disbursements.push(...disbursementRows.map((row) => this.toDisbursementPayload(row)))
     }
 
+    return this.buildFinancialSealsFromRows({ budgets, obligations, disbursements })
+  }
+
+  private async buildFinancialSealsFromRows(input: {
+    budgets: FinancialRecordPayload[]
+    obligations: FinancialRecordPayload[]
+    disbursements: FinancialRecordPayload[]
+  }) {
+    const { budgets, obligations, disbursements } = input
     const approvalIds = collectMoneyApprovalIds([
       ...budgets,
       ...obligations,

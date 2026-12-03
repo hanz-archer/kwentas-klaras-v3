@@ -12,6 +12,7 @@ import {
 import { toProjectIntegritySnapshot } from '../projectIntegritySnapshot'
 import { buildFinancialDataSealMap } from '../buildFinancialDataSealMap'
 import { serializeFinancialDataSealMap } from '../parseFinancialDataSeals'
+import { INTEGRITY_VERIFY_DETAIL } from '../../../../app/constants/audit/integrityVerifyDetail'
 
 const makeActivity = (
   overrides: Partial<ProjectActivity> & {
@@ -118,7 +119,7 @@ describe('verifyBatchIntegrity', () => {
 
     assert.equal(result.projectDataMatch, false)
     assert.equal(result.verified, false)
-    assert.equal(result.detail, 'Project data altered')
+    assert.equal(result.detail, INTEGRITY_VERIFY_DETAIL.PROJECT_DATA_MISMATCH)
     assert.equal(result.alterations.length, 2)
     assert.ok(result.alterations.some((item) => item.field === 'name'))
     assert.ok(result.alterations.some((item) => item.field === 'appropriation'))
@@ -169,7 +170,7 @@ describe('verifyBatchIntegrity', () => {
 
     assert.equal(result.financialDataMatch, false)
     assert.equal(result.verified, false)
-    assert.equal(result.detail, 'Financial records altered')
+    assert.equal(result.detail, INTEGRITY_VERIFY_DETAIL.FINANCIAL_DATA_MISMATCH)
     assert.ok(result.alterations.some((item) => item.field.includes('amount')))
   })
 })

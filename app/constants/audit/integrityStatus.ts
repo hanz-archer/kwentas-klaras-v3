@@ -17,10 +17,11 @@ export const PUBLIC_INTEGRITY_STATUS = {
 export type PublicIntegrityStatus =
   (typeof PUBLIC_INTEGRITY_STATUS)[keyof typeof PUBLIC_INTEGRITY_STATUS]
 
+/** Short badge text shown to the public (plain language, no jargon). */
 export const PUBLIC_INTEGRITY_LABELS: Record<PublicIntegrityStatus, string> = {
-  [PUBLIC_INTEGRITY_STATUS.NONE]: 'No activity yet',
-  [PUBLIC_INTEGRITY_STATUS.PENDING]: 'Sealing new activity',
-  [PUBLIC_INTEGRITY_STATUS.SEALED]: 'Records sealed',
-  [PUBLIC_INTEGRITY_STATUS.VERIFIED]: 'All sealed history verified',
-  [PUBLIC_INTEGRITY_STATUS.FAILED]: 'Records altered',
+  [PUBLIC_INTEGRITY_STATUS.NONE]: 'No updates yet',
+  [PUBLIC_INTEGRITY_STATUS.PENDING]: 'Saving latest update',
+  [PUBLIC_INTEGRITY_STATUS.SEALED]: 'Records protected',
+  [PUBLIC_INTEGRITY_STATUS.VERIFIED]: 'Nothing has been changed',
+  [PUBLIC_INTEGRITY_STATUS.FAILED]: 'Records were changed',
 }
