@@ -1,3 +1,5 @@
+import { roleRequiresDepartment } from '../../utils/user/roleRequiresDepartment'
+
 type FieldChecker = () => boolean
 
 interface RequiredField {
@@ -12,10 +14,9 @@ export const getRequiredFields = (form: any, role: string): RequiredField[] => {
     { value: () => !!form.email?.trim() },
   ]
   
-  if (role === 'staffs') {
+  if (roleRequiresDepartment(role)) {
     fields.push({ value: () => !!form.department?.trim() })
   }
   
   return fields
 }
-
