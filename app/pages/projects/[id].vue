@@ -64,6 +64,12 @@
           :logs="auditLogs"
         />
 
+        <PublicProjectMap
+          v-else-if="activeTab === TAB.MAP"
+          :latitude="project.latitude"
+          :longitude="project.longitude"
+        />
+
         <section v-else-if="activeTab === TAB.INTEGRITY" class="space-y-3">
           <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
             <div class="px-5 sm:px-6 py-4 border-b border-gray-100">
@@ -88,6 +94,7 @@ import PublicProjectDetailMoney from '~/components/public/ProjectDetailMoney.vue
 import PublicProjectDetailTabs from '~/components/public/ProjectDetailTabs.vue'
 import PublicProjectDetailTimeline from '~/components/public/ProjectDetailTimeline.vue'
 import PublicProjectIntegrityPanel from '~/components/public/ProjectIntegrityPanel.vue'
+import PublicProjectMap from '~/components/public/ProjectMap.vue'
 import ProjectUtilizationRateCard from '~/components/public/ProjectUtilizationRateCard.vue'
 import PublicProjectDetailSkeleton from '~/components/skeletons/public/ProjectDetailSkeleton.vue'
 import { usePublicProjectAuditLogs } from '~/composables/public/usePublicProjectAuditLogs'

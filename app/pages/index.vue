@@ -370,6 +370,17 @@
                         />
                       </div>
                     </div>
+
+                    <div
+                      v-if="currentProject"
+                      :key="`map-${currentProject.id || currentIndex}`"
+                      class="mt-8"
+                    >
+                      <PublicProjectMap
+                        :latitude="currentProject.latitude"
+                        :longitude="currentProject.longitude"
+                      />
+                    </div>
                   </div>
                 </div>
               </div>
@@ -385,6 +396,7 @@
 <script setup lang="ts">
 import PublicProjectIntegrityPanel from '~/components/public/ProjectIntegrityPanel.vue'
 import PublicProjectCarouselControls from '~/components/public/ProjectCarouselControls.vue'
+import PublicProjectMap from '~/components/public/ProjectMap.vue'
 import ProjectUtilizationRateCard from '~/components/public/ProjectUtilizationRateCard.vue'
 import { useProjects } from '~/composables/project/useProjects'
 import { useProjectFormatting } from '~/composables/project/useProjectFormatting'

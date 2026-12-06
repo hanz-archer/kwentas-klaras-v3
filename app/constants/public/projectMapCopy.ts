@@ -1,0 +1,5 @@
+export const PUBLIC_PROJECT_MAP_TITLE = 'Project map'
+export const PUBLIC_PROJECT_MAP_SUB_LOCATED = 'Pinned project location'
+export const PUBLIC_PROJECT_MAP_SUB_EMPTY = 'No map pin has been set for this project yet'
+export const PUBLIC_PROJECT_MAP_EMPTY = 'Location not set on the map'
+export const PUBLIC_PROJECT_MAP_COORDS_LABEL = 'Coordinates'

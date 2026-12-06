@@ -9,6 +9,7 @@ One public URL per project for constituents: **`/projects/:id`**.
 | Overview | Project summary (PPA, code, year, status, implementing unit, barangay, services, remarks) + budget vs spending + utilization card |
 | Timeline | Same milestone + activity rail as admin Timeline (start / today / end + recorded updates), duration stats, **schedule elapsed** bar (date-based, not delivery progress) |
 | Activity log | Newest-first public activity entries (HTML stripped; no `userId` / `metadata`) |
+| Project map | Read-only Leaflet map (`PublicProjectMap`) using summary `latitude` / `longitude` |
 | Record check | Existing integrity panel (expanded) |
 
 ## Budget vs spending UI
@@ -26,8 +27,8 @@ Built by `PublicProjectSummaryService` using soft-delete-active projects, financ
 
 ## Entry points
 
-- Home carousel: **View full project** → `/projects/:id`
-- Tab deep-link: `/projects/:id?tab=timeline` (`overview` \| `timeline` \| `activity` \| `integrity`)
+- Home carousel: **View full project** → `/projects/:id` (carousel also shows a read-only **Project map**; see `docs/public-carousel-settings.md`)
+- Tab deep-link: `/projects/:id?tab=map` (`overview` \| `timeline` \| `activity` \| `map` \| `integrity`)
 
 ## Files
 

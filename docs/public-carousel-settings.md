@@ -11,6 +11,17 @@ Path: **Superadmin → Public display** (`/superadmin/public-display`)
 
 Set **Auto-advance interval (seconds)** (clamped **3–120**). Stored in Mongo `app_settings` under key `public_carousel_interval_seconds`.
 
+## Project map
+
+Each carousel slide shows a **read-only** project map (`PublicProjectMap`) under the two-column summary/utilization layout.
+
+- Uses Leaflet + OpenStreetMap tiles
+- Pins `latitude` / `longitude` from the project list payload when set
+- Falls back to the Boljoon default center with an empty-state message when no pin exists
+- Remounts per project (`key=map-{id}`) so carousel advances do not leave a stale map
+
+Admin geotag editor (`GeotagMap`) stays separate — public map has no save/clear/click-to-edit.
+
 ## Utilization card (desktop sticky)
 
 On `lg+`, the **Budget Utilization Rate** card (`ProjectUtilizationRateCard`) uses `lg:sticky lg:top-6` so it stays visible while the left column scrolls. Content is centered: title, large %, short subtitle, donut, then Utilized / Remaining tiles with **₱** amounts.
