@@ -701,8 +701,8 @@
                     <div class="bg-gradient-to-r from-blue-50 to-blue-100 rounded-xl p-6 border border-blue-100">
                       <div class="flex items-center justify-between mb-5">
                         <div>
-                          <p class="text-base font-bold text-gray-900">Project Progress</p>
-                          <p class="text-xs text-gray-600 mt-1">Timeline completion status</p>
+                          <p class="text-base font-bold text-gray-900">{{ scheduleElapsedLabel }}</p>
+                          <p class="text-xs text-gray-600 mt-1">{{ scheduleElapsedSub }}</p>
                         </div>
                         <div class="text-right">
                           <p class="text-3xl font-extrabold text-blue-600">{{ timelineProgress }}%</p>
@@ -972,6 +972,10 @@ import { useProjectFinancials } from '~/composables/project/useProjectFinancials
 import { useProjectCharts } from '~/composables/project/useProjectCharts'
 import { useProjectDetailActions } from '~/composables/project/useProjectDetailActions'
 import { TAB_IDS, type ProjectDetailTabId } from '~/constants/project/detailTabs'
+import {
+  TIMELINE_SCHEDULE_ELAPSED_LABEL,
+  TIMELINE_SCHEDULE_ELAPSED_SUB,
+} from '~/constants/project/timelineScheduleCopy'
 import { useUserPermissions } from '~/composables/user/useUserPermissions'
 import { useProjectDetailPermissions } from '~/composables/project/useProjectDetailPermissions'
 import { useLoadingState } from '~/composables/ui/useLoadingState'
@@ -1060,6 +1064,9 @@ const {
   daysRemaining,
   exportLogsToExcel,
 } = useProjectDetail(projectId)
+
+const scheduleElapsedLabel = TIMELINE_SCHEDULE_ELAPSED_LABEL
+const scheduleElapsedSub = TIMELINE_SCHEDULE_ELAPSED_SUB
 
 watch(
   tabs,

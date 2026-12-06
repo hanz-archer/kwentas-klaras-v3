@@ -254,6 +254,16 @@
                               <span v-else>Above 50% Utilization Rate</span>
                             </span>
                           </span>
+                          <NuxtLink
+                            v-if="currentProject.id"
+                            :to="`/projects/${currentProject.id}`"
+                            class="inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-lg text-sm sm:text-base font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 transition-colors"
+                          >
+                            {{ viewFullProjectLabel }}
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+                            </svg>
+                          </NuxtLink>
                         </div>
 
                         <PublicProjectIntegrityPanel
@@ -383,6 +393,7 @@ import { useProjectFilters } from '~/composables/project/useProjectFilters'
 import { useProjectFinancials } from '~/composables/project/useProjectFinancials'
 import { usePublicCarouselSettings } from '~/composables/public/usePublicCarouselSettings'
 import { useLoadingState } from '~/composables/ui/useLoadingState'
+import { PUBLIC_PROJECT_DETAIL_VIEW_LABEL } from '~/constants/public/projectDetailCopy'
 import '~/assets/css/projectCarousel.css'
 
 definePageMeta({
@@ -422,6 +433,7 @@ const {
 const { showLoading, markAsLoaded } = useLoadingState(loading)
 const showContent = ref(false)
 const progressPercentage = ref(0)
+const viewFullProjectLabel = PUBLIC_PROJECT_DETAIL_VIEW_LABEL
 
 watch(filteredProjects, (newProjects) => {
   if (newProjects.length > 1) {
