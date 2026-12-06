@@ -74,6 +74,16 @@ On **Vercel**, prefer `mongo` (second cluster) or `vercel_blob`. Local disk is n
 
 These are **server-only** (`runtimeConfig`, not `public`). Superadmin is not stored in Mongo or Firebase Auth. See `docs/superadmin-rbac.md`.
 
+### Cloudflare Turnstile (login)
+
+| Variable | Description | Example |
+|----------|-------------|---------|
+| `NUXT_PUBLIC_TURNSTILE_SITE_KEY` | Public widget sitekey | `0x4AAAAA…` |
+| `TURNSTILE_SECRET` | Server-only siteverify secret | `0x4AAAAA…` |
+| `TURNSTILE_HOSTNAMES` | Comma-separated hostnames allowed by siteverify | `localhost,127.0.0.1,kwentas-klaras-v3.vercel.app` |
+
+See `docs/turnstile.md`. Never commit `TURNSTILE_SECRET`.
+
 
 ### Email Configuration (Optional - for Brevo/SendGrid)
 

@@ -1,0 +1,46 @@
+---
+description: Avoid N+1 and list-for-count DB patterns in Kwentas Klaras services/repos
+globs: server/**/*.{ts,js}
+alwaysApply: true
+---
+
+# No N+1 / no list-for-count (mandatory)
+
+**Non-negotiable.** Do not ship sequential per-row DB lookups or load full collections just to read `.length`.
+
+Canonical incident: Superadmin overview / roles / permissions were slow because `ensureDefaults()` did one `findByKey` per permission, `RoleService.list()` queried links + user counts per role, and `/api/superadmin/summary` loaded every role/permission/catalog row only for counts. See `docs/n-plus-one.md`.
+
+## Forbidden
+
+| Bad | Why |
+| --- | --- |
+| `for (const row of rows) { await repo.findX(row.id) }` | Classic N+1 — latency × N round-trips |
+| `const all = await list(); return all.length` | Over-fetch; use `count()` / aggregate |
+| `findAll()` then `.filter(id => ids.includes(id))` when you already have ids | Use `findMany({ where: { id: { in: ids } } })` / `findByIds` |
+| `deleteMany` + loop `create` for bulk links | Use `createMany` / batch helpers |
+| Bootstrap/seed that `findByKey`s every catalog row on each request | Batch `findByKeys` + memoize warm success |
+
+## Required
+
+1. **Batch by id/key** — `where: { id: { in } }`, `findByKeys`, `findPermissionIdsByRoleIds`, `countUsersBySlugs` / `groupBy`
+2. **Counts for dashboards** — `model.count()` / `count({ where })` in parallel (`Promise.all`), never hydrate entities for overview tiles
+3. **Warm-path memo** — expensive ensure/seed once per process when safe (`RbacBootstrapService`)
+4. **Same change** — `__tests__` for new batch helpers; update `docs/n-plus-one.md` when adding a new anti-pattern or fix
+
+## Gate (before every repo/service loop)
+
+1. Am I awaiting Prisma/repo **inside** a `for` / `map` over rows? → **batch**
+2. Do I only need a number? → **`count` / aggregate**, not `findMany`
+3. Do I already have ids/keys? → **`in` query**, not full table scan + filter
+4. Will this run on every Superadmin/auth request? → measure round-trips; keep to a handful
+
+## Good patterns (this repo)
+
+- RBAC bootstrap: `findByKeys` + `createMany` + in-process memo — `RbacBootstrapService`
+- Roles list: one links query + one user `groupBy` — `RoleService.list`
+- Overview: `SuperadminSummaryRepository.getCounts()` — seven `count`s, no entity lists
+- Admin reports/export: `ProjectFinancialEnrichmentService` + `findByProjectIds` maps
+- Graphs utilization: `calculateUtilizationRatesMap` (never per-project await loops)
+- Dashboard: one `getDashboardData()` with `count` / `sum` where possible
+- Soft-delete lists: filter in Prisma `where`, not in JS after `findMany`
+- Mongo soft-delete: use `mongoSoftDeleteActiveWhere` (`null` **or** `isSet: false`) — plain `{ deletedAt: null }` misses unset fields and empties `/`

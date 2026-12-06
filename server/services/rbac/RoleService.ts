@@ -21,15 +21,20 @@ export class RoleService {
 
   async list() {
     const roles = await this.roleRepository.findAll()
-    const formatted = []
+    const roleIds = roles.map((role) => role.id)
+    const slugs = roles.map((role) => role.slug)
 
-    for (const role of roles) {
-      const permissionIds = await this.rolePermissionRepository.findPermissionIdsByRoleId(role.id)
-      const userCount = await this.roleRepository.countUsersBySlug(role.slug)
-      formatted.push(RoleSerializer.formatRole(role, { permissionIds, userCount }))
-    }
+    const [permissionIdsByRoleId, userCountBySlug] = await Promise.all([
+      this.rolePermissionRepository.findPermissionIdsByRoleIds(roleIds),
+      this.roleRepository.countUsersBySlugs(slugs),
+    ])
 
-    return formatted
+    return roles.map((role) =>
+      RoleSerializer.formatRole(role, {
+        permissionIds: permissionIdsByRoleId.get(role.id) || [],
+        userCount: userCountBySlug.get(role.slug) || 0,
+      })
+    )
   }
 
   async getById(id: string) {
@@ -39,9 +44,10 @@ export class RoleService {
     }
 
     const permissionIds = await this.rolePermissionRepository.findPermissionIdsByRoleId(role.id)
-    const permissions = await this.permissionRepository.findAll()
-    const assignedPermissions = permissions.filter((permission) => permissionIds.includes(permission.id))
-    const userCount = await this.roleRepository.countUsersBySlug(role.slug)
+    const [assignedPermissions, userCount] = await Promise.all([
+      this.permissionRepository.findByIds(permissionIds),
+      this.roleRepository.countUsersBySlug(role.slug),
+    ])
 
     return RoleSerializer.formatRole(role, {
       permissionIds,
@@ -139,22 +145,18 @@ export class RoleService {
       return []
     }
 
-    const permissions = await this.permissionRepository.findAll()
-    return permissions
-      .filter((permission) => permissionIds.includes(permission.id))
-      .map((permission) => ({
-        key: permission.key,
-        action: permission.action,
-        subject: permission.subject,
-      }))
+    const permissions = await this.permissionRepository.findByIds(permissionIds)
+    return permissions.map((permission) => ({
+      key: permission.key,
+      action: permission.action,
+      subject: permission.subject,
+    }))
   }
 
   private async replacePermissions(roleId: string, permissionIds: string[]) {
     const uniqueIds = [...new Set(permissionIds)]
-    const permissions = await this.permissionRepository.findAll()
-    const validIds = new Set(permissions.map((permission) => permission.id))
-    const invalid = uniqueIds.filter((id) => !validIds.has(id))
-    if (invalid.length > 0) {
+    const permissions = await this.permissionRepository.findByIds(uniqueIds)
+    if (permissions.length !== uniqueIds.length) {
       throw createError({ statusCode: 400, message: 'One or more permission IDs are invalid' })
     }
 

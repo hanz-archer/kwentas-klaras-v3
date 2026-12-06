@@ -1,4 +1,5 @@
 import { useSuperadminAuthStore } from '~/stores/superadminAuthStore'
+import { TURNSTILE_TOKEN_FIELD } from '~/constants/auth/turnstile'
 
 export const useSuperadminAuth = () => {
   const store = useSuperadminAuthStore()
@@ -20,7 +21,12 @@ export const useSuperadminAuth = () => {
     return headers
   }
 
-  const login = async (email: string, password: string) => {
+  const login = async (
+    email: string,
+    password: string,
+    turnstileToken: string,
+    resetTurnstile?: () => void
+  ) => {
     loading.value = true
     errorMessage.value = ''
     try {
@@ -28,7 +34,11 @@ export const useSuperadminAuth = () => {
         '/api/superadmin/auth/login',
         {
           method: 'POST',
-          body: { email, password },
+          body: {
+            email,
+            password,
+            [TURNSTILE_TOKEN_FIELD]: turnstileToken,
+          },
         }
       )
       if (response.success) {
@@ -39,6 +49,7 @@ export const useSuperadminAuth = () => {
       const err = error as { data?: { message?: string }; message?: string }
       errorMessage.value = err.data?.message || err.message || 'Login failed'
       console.error('[useSuperadminAuth] login failed', { error: errorMessage.value })
+      resetTurnstile?.()
     } finally {
       loading.value = false
     }

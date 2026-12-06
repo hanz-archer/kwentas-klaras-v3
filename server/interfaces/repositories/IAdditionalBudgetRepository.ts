@@ -5,6 +5,7 @@ export interface IAdditionalBudgetRepository {
   findAll(): Promise<AdditionalBudget[]>;
   findById(id: string): Promise<AdditionalBudget | null>;
   findByProjectId(projectId: string): Promise<AdditionalBudget[]>;
+  findByProjectIds(projectIds: string[]): Promise<AdditionalBudget[]>;
   updateById(id: string, update: Prisma.AdditionalBudgetUpdateInput): Promise<AdditionalBudget>;
   deleteById(id: string): Promise<AdditionalBudget>;
 }

@@ -4,6 +4,7 @@ import type { LoginForm } from '~/types/auth/login'
 import { validateLoginForm } from '~/utils/loginValidation'
 import { useAuthStore } from '~/stores/authStore'
 import type { User } from '~/types/user/user'
+import { TURNSTILE_TOKEN_FIELD } from '~/constants/auth/turnstile'
 
 export const useLogin = () => {
   const form = reactive<LoginForm>({
@@ -37,10 +38,13 @@ export const useLogin = () => {
       return INVALID_CREDENTIALS_MESSAGE
     }
 
-    return GENERIC_LOGIN_FAILED_MESSAGE
+    return rawMessage || GENERIC_LOGIN_FAILED_MESSAGE
   }
 
-  const handleLogin = async () => {
+  const handleLogin = async (
+    turnstileToken: string,
+    resetTurnstile?: () => void
+  ) => {
     error.value = ''
     loading.value = true
     showErrorModal.value = false
@@ -61,7 +65,10 @@ export const useLogin = () => {
 
       const response = await $fetch<{ success: boolean; user: User }>('/api/auth/login', {
         method: 'POST',
-        body: { idToken }
+        body: {
+          idToken,
+          [TURNSTILE_TOKEN_FIELD]: turnstileToken,
+        },
       })
 
       if (response.success && response.user) {
@@ -72,6 +79,7 @@ export const useLogin = () => {
       }
 
       loading.value = false
+      resetTurnstile?.()
     }, {
       defaultMessage: INVALID_CREDENTIALS_MESSAGE,
       onError: (err) => {
@@ -80,7 +88,8 @@ export const useLogin = () => {
         errorMessage.value = safeMessage
         showErrorModal.value = true
         loading.value = false
-      }
+        resetTurnstile?.()
+      },
     })
   }
 
@@ -104,4 +113,3 @@ export const useLogin = () => {
     closeErrorModal,
   }
 }
-

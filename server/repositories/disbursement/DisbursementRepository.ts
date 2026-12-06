@@ -39,6 +39,15 @@ export class DisbursementRepository implements IDisbursementRepository {
     });
   }
 
+  async findByProjectIds(projectIds: string[]): Promise<Disbursement[]> {
+    if (projectIds.length === 0) {
+      return [];
+    }
+    return this.client.disbursement.findMany({
+      where: { projectId: { in: projectIds } },
+    });
+  }
+
   async update(id: string, data: Prisma.DisbursementUpdateInput): Promise<Disbursement> {
     return this.client.disbursement.update({
       where: { id },

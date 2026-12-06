@@ -202,3 +202,4 @@ server/
 - **Dependency injection** - Services receive PrismaClient in constructor for testing
 - **Single responsibility** - Each layer has one clear purpose
 - **No `any` types** - Always use proper TypeScript types
+- **No N+1 / no list-for-count** - See `no-n-plus-one.mdc` and `docs/n-plus-one.md`

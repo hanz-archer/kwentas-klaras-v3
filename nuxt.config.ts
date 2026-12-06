@@ -28,6 +28,8 @@ export default defineNuxtConfig({
     superadminEmail: process.env.SUPERADMIN_EMAIL,
     superadminPassword: process.env.SUPERADMIN_PASSWORD,
     superadminSessionSecret: process.env.SUPERADMIN_SESSION_SECRET,
+    turnstileSecret: process.env.TURNSTILE_SECRET,
+    turnstileHostnames: process.env.TURNSTILE_HOSTNAMES,
     public: {
       appUrl: process.env.APP_URL,
       firebaseApiKey: process.env.FIREBASE_API_KEY,
@@ -37,6 +39,7 @@ export default defineNuxtConfig({
       firebaseMessagingSenderId: process.env.FIREBASE_MESSAGING_SENDER_ID,
       firebaseAppId: process.env.FIREBASE_APP_ID,
       firebaseMeasurementId: process.env.FIREBASE_MEASUREMENT_ID,
+      turnstileSiteKey: process.env.NUXT_PUBLIC_TURNSTILE_SITE_KEY,
     }
   },
 
@@ -57,6 +60,9 @@ export default defineNuxtConfig({
         '@casl/vue',
         'firebase/app',
         'firebase/auth',
+        // Used on Add/Edit Project (YearPicker). Missing here causes Vite to
+        // optimize mid-session and full-reload, racing auth restore → login.
+        '@vuepic/vue-datepicker',
       ],
     },
   },

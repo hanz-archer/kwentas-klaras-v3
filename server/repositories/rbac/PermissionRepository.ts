@@ -13,6 +13,14 @@ export class PermissionRepository implements IPermissionRepository {
     return this.client.permission.create({ data })
   }
 
+  async createMany(data: Prisma.PermissionCreateManyInput[]): Promise<number> {
+    if (data.length === 0) {
+      return 0
+    }
+    const result = await this.client.permission.createMany({ data })
+    return result.count
+  }
+
   async findAll(): Promise<Permission[]> {
     return this.client.permission.findMany({
       orderBy: [{ subject: 'asc' }, { action: 'asc' }],
@@ -33,6 +41,15 @@ export class PermissionRepository implements IPermissionRepository {
     }
     return this.client.permission.findMany({
       where: { key: { in: keys } },
+    })
+  }
+
+  async findByIds(ids: string[]): Promise<Permission[]> {
+    if (ids.length === 0) {
+      return []
+    }
+    return this.client.permission.findMany({
+      where: { id: { in: ids } },
     })
   }
 

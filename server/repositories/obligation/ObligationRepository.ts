@@ -39,6 +39,22 @@ export class ObligationRepository implements IObligationRepository {
     });
   }
 
+  async findByProjectIds(projectIds: string[]): Promise<Obligation[]> {
+    if (projectIds.length === 0) {
+      return [];
+    }
+    return this.client.obligation.findMany({
+      where: { projectId: { in: projectIds } },
+    });
+  }
+
+  async sumAllAmounts(): Promise<number> {
+    const result = await this.client.obligation.aggregate({
+      _sum: { amount: true },
+    });
+    return result._sum.amount || 0;
+  }
+
   async update(id: string, data: Prisma.ObligationUpdateInput): Promise<Obligation> {
     return this.client.obligation.update({
       where: { id },

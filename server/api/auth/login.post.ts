@@ -1,21 +1,25 @@
 import { getFirebaseAuth } from '../../lib/firebase'
 import { UserRepository } from '../../repositories/user/UserRepository'
 import { UserSerializer } from '../../serializers/UserSerializer'
-import { IS_PRODUCTION } from '../../constants/environment'
 import { strictRateLimiter } from '../../utils/rateLimiter'
 import { withErrorHandler } from '../../utils/errorHandler'
 import { RoleService } from '../../services/rbac/RoleService'
 import { RbacBootstrapService } from '../../services/rbac/RbacBootstrapService'
+import { setMunicipalSessionCookie } from '../../utils/auth/setMunicipalSessionCookie'
+import { requireTurnstile } from '../../utils/turnstile/requireTurnstile'
+import { TURNSTILE_ACTION_LOGIN } from '../../../app/constants/auth/turnstile'
 
 export default defineEventHandler(async (event) => {
   await strictRateLimiter(event)
-  
-  const { idToken } = await readBody(event)
 
+  const body = await readBody<Record<string, unknown>>(event)
+  await requireTurnstile(event, body, TURNSTILE_ACTION_LOGIN)
+
+  const idToken = typeof body.idToken === 'string' ? body.idToken : ''
   if (!idToken) {
     throw createError({
       statusCode: 400,
-      message: 'ID token is required'
+      message: 'ID token is required',
     })
   }
 
@@ -29,34 +33,28 @@ export default defineEventHandler(async (event) => {
     if (!dbUser) {
       throw createError({
         statusCode: 404,
-        message: 'User not found in database'
+        message: 'User not found in database',
       })
     }
 
     if (dbUser.deletedAt) {
       throw createError({
         statusCode: 403,
-        message: 'User account has been deleted'
+        message: 'User account has been deleted',
       })
     }
 
-    const sessionToken = crypto.randomUUID()
-    setCookie(event, 'session_token', sessionToken, {
-      httpOnly: true,
-      secure: IS_PRODUCTION,
-      sameSite: 'strict',
-      maxAge: 60 * 60 * 24 * 7
-    })
+    setMunicipalSessionCookie(event)
 
     await new RbacBootstrapService().ensureDefaults()
     const permissions = await new RoleService().getPermissionsForRoleSlug(dbUser.role || 'staffs')
 
     return {
       success: true,
-      user: UserSerializer.formatUser(dbUser, permissions)
+      user: UserSerializer.formatUser(dbUser, permissions),
     }
   }, {
     defaultStatusCode: 401,
-    defaultMessage: 'Invalid ID token'
+    defaultMessage: 'Invalid ID token',
   })
 })

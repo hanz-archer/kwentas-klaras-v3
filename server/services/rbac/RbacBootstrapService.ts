@@ -7,6 +7,17 @@ import {
 import { PermissionRepository } from '../../repositories/rbac/PermissionRepository'
 import { RolePermissionRepository } from '../../repositories/rbac/RolePermissionRepository'
 import { RoleRepository } from '../../repositories/rbac/RoleRepository'
+import {
+  findMissingPermissionIds,
+  findMissingPermissionSeeds,
+} from '../../utils/rbac/rbacBootstrapPlan'
+
+let ensureDefaultsPromise: Promise<void> | null = null
+
+/** Test helper — clears the in-process bootstrap memo. */
+export const resetRbacBootstrapCache = () => {
+  ensureDefaultsPromise = null
+}
 
 export class RbacBootstrapService {
   private roleRepository: RoleRepository
@@ -24,24 +35,42 @@ export class RbacBootstrapService {
   }
 
   async ensureDefaults(): Promise<void> {
-    const permissionIdsByKey = new Map<string, string>()
-
-    for (const item of DEFAULT_PERMISSION_CATALOG) {
-      const existing = await this.permissionRepository.findByKey(item.key)
-      if (existing) {
-        permissionIdsByKey.set(existing.key, existing.id)
-        continue
-      }
-
-      const created = await this.permissionRepository.create({
-        key: item.key,
-        action: item.action,
-        subject: item.subject,
-        label: item.label,
-        description: item.description,
-        isSystem: item.isSystem,
+    if (!ensureDefaultsPromise) {
+      ensureDefaultsPromise = this.runEnsureDefaults().catch((error: unknown) => {
+        ensureDefaultsPromise = null
+        throw error
       })
-      permissionIdsByKey.set(created.key, created.id)
+    }
+    return ensureDefaultsPromise
+  }
+
+  private async runEnsureDefaults(): Promise<void> {
+    const catalogKeys = DEFAULT_PERMISSION_CATALOG.map((item) => item.key)
+    const existingPermissions = await this.permissionRepository.findByKeys(catalogKeys)
+    const permissionIdsByKey = new Map(existingPermissions.map((permission) => [permission.key, permission.id]))
+
+    const missingSeeds = findMissingPermissionSeeds(
+      DEFAULT_PERMISSION_CATALOG,
+      new Set(permissionIdsByKey.keys())
+    )
+
+    if (missingSeeds.length > 0) {
+      await this.permissionRepository.createMany(
+        missingSeeds.map((item) => ({
+          key: item.key,
+          action: item.action,
+          subject: item.subject,
+          label: item.label,
+          description: item.description,
+          isSystem: item.isSystem,
+        }))
+      )
+
+      const refreshed = await this.permissionRepository.findByKeys(catalogKeys)
+      permissionIdsByKey.clear()
+      for (const permission of refreshed) {
+        permissionIdsByKey.set(permission.key, permission.id)
+      }
     }
 
     const adminRole = await this.ensureRole(
@@ -79,15 +108,12 @@ export class RbacBootstrapService {
     permissionIdsByKey: Map<string, string>
   ) {
     const existingIds = new Set(await this.rolePermissionRepository.findPermissionIdsByRoleId(roleId))
-    const missing = keys
-      .map((key) => permissionIdsByKey.get(key))
-      .filter((id): id is string => Boolean(id) && !existingIds.has(id))
+    const missing = findMissingPermissionIds(keys, permissionIdsByKey, existingIds)
 
     if (missing.length === 0) {
       return
     }
 
-    const nextIds = [...existingIds, ...missing]
-    await this.rolePermissionRepository.replaceRolePermissions(roleId, nextIds)
+    await this.rolePermissionRepository.createLinks(roleId, missing)
   }
 }

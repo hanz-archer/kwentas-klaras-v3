@@ -1,6 +1,7 @@
 import type { Prisma, PrismaClient, Role } from '@prisma/client'
 import { prisma } from '../../lib/prisma'
 import type { IRoleRepository } from '../../interfaces/repositories/IRoleRepository'
+import { mongoSoftDeleteActiveWhere } from '../../utils/mongo/softDeleteWhere'
 
 export class RoleRepository implements IRoleRepository {
   private client: PrismaClient
@@ -39,8 +40,32 @@ export class RoleRepository implements IRoleRepository {
     return this.client.user.count({
       where: {
         role: slug,
-        deletedAt: null,
+        ...mongoSoftDeleteActiveWhere,
       },
     })
+  }
+
+  async countUsersBySlugs(slugs: string[]): Promise<Map<string, number>> {
+    const counts = new Map<string, number>()
+    for (const slug of slugs) {
+      counts.set(slug, 0)
+    }
+    if (slugs.length === 0) {
+      return counts
+    }
+
+    const rows = await this.client.user.groupBy({
+      by: ['role'],
+      where: {
+        ...mongoSoftDeleteActiveWhere,
+        role: { in: slugs },
+      },
+      _count: { _all: true },
+    })
+
+    for (const row of rows) {
+      counts.set(row.role, row._count._all)
+    }
+    return counts
   }
 }

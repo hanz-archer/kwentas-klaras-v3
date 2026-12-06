@@ -3,7 +3,7 @@ import { join, dirname } from 'path'
 import { fileURLToPath } from 'url'
 import ExcelJS from 'exceljs'
 import { ProjectService } from '../../services/project/ProjectService'
-import { ComputationService } from '../../services/computation/ComputationService'
+import { ProjectFinancialEnrichmentService } from '../../services/project/ProjectFinancialEnrichmentService'
 import { withErrorHandler } from '../../utils/errorHandler'
 import { categorizeService, getServiceStartRow } from '../../utils/excelServiceCategory'
 import type { ProjectExportData } from '../../types/excel/projectExport'
@@ -52,40 +52,30 @@ export default defineEventHandler(async (event) => {
     }
 
     const projectService = new ProjectService()
-    const computationService = new ComputationService()
+    const enrichmentService = new ProjectFinancialEnrichmentService()
 
-    const projects = await projectService.list()
-    const selectedProjects = projects.filter(p => p.id && selectedProjectIds.includes(p.id))
+    const selectedProjects = await projectService.listByIds(selectedProjectIds)
+    const enrichedProjects = await enrichmentService.enrichProjects(selectedProjects)
 
-    const projectsWithData: ProjectExportData[] = []
-
-    for (const project of selectedProjects) {
-      if (!project.id || !project.appropriation) continue
-
-      const [utilizationRate, totalAddedBudget, totalObligations, totalDisbursements, remainingBalance] = await Promise.all([
-        computationService.calculateUtilizationRate(project.id, project.appropriation),
-        computationService.calculateTotalAddedBudget(project.id),
-        computationService.calculateTotalObligations(project.id),
-        computationService.calculateTotalDisbursements(project.id),
-        computationService.calculateRemainingBalance(project.id, project.appropriation),
-      ])
-
-      const totalBudget = project.appropriation + totalAddedBudget
-      const category = categorizeService(project.services || EXCEL_SERVICE_CATEGORIES.GENERAL)
-
-      projectsWithData.push({
-        id: project.id,
-        name: project.name,
-        location: project.location || '',
-        startDate: project.startDate ? new Date(project.startDate) : null,
-        endDate: project.endDate ? new Date(project.endDate) : null,
-        totalBudget,
-        totalDisbursements,
-        utilizationRate,
-        remarks: project.remarks || '',
-        category,
+    const projectsWithData: ProjectExportData[] = enrichedProjects
+      .filter((project) => project.id && project.appropriation != null)
+      .map((project) => {
+        const category = categorizeService(
+          (project.services as string) || EXCEL_SERVICE_CATEGORIES.GENERAL
+        )
+        return {
+          id: project.id as string,
+          name: project.name as string,
+          location: (project.location as string) || '',
+          startDate: project.startDate ? new Date(project.startDate as string | Date) : null,
+          endDate: project.endDate ? new Date(project.endDate as string | Date) : null,
+          totalBudget: project.totalBudget,
+          totalDisbursements: project.totalDisbursements,
+          utilizationRate: project.utilizationRate,
+          remarks: (project.remarks as string) || '',
+          category,
+        }
       })
-    }
 
     const serviceGroups: Record<string, ProjectExportData[]> = EXCEL_SERVICE_CATEGORY_LIST.reduce((acc, category) => {
       acc[category] = []

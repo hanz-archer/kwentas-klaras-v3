@@ -39,7 +39,7 @@ Timeline, Follow the money, and History share one rail (`ProjectIntegrityRailIte
 - **How it works KPIs** — the same tiles for **Protected on**, **What is protected** (coverage count + bar) and **Earlier versions checked** (matching versions + bar), built by `buildIntegrityTechnicalStats`.
 - **Money totals** — the same KPI tiles: **Total budget** (icon, amount, “Original + additional budgets”), **Committed** and **Paid out** (amount, share-of-budget line such as “60% of the total budget”, progress bar; “Nothing paid out yet” when empty).
 - **Overview KPIs** — three tiles in a row (`ProjectIntegrityStatTile`): **Protected on** shows the date big with the time + “Latest saved version” underneath; **Updates protected** and **Saved versions that match** show the count big with a plain-language line (“All updates on file are protected”, “1 version did not match”) and a progress bar. Tile colour follows the status: emerald when complete, amber when partial, rose when nothing matches.
-- **What changed** (Overview, when records changed) — one card per change: record label above the field name, then a **Before → Now** comparison (struck-through neutral tile → rose tile). Labels such as `Additional budget · Amount` are split by `splitAlterationLabel`.
+- **What changed** (Overview, when records changed) — one card per change: record label above the field name, then a **Before → Now** comparison (neutral “Before” tile with struck-through value → rose “Now” tile, arrow pill between). Labels such as `Additional budget · Amount` are split by `splitAlterationLabel`. Money fields (`Amount`, budget / appropriation, `*.amount` paths) render as **₱X,XXX.XX** via `formatIntegrityAlterationValue`.
 
 ## Speed
 
@@ -62,9 +62,9 @@ Tuning constants: `app/constants/audit/integrityVerifySpeed.ts`.
 | --- | --- |
 | Panel state / tabs | `app/utils/audit/__tests__/resolveIntegrityPanelState.test.ts`, `buildIntegrityTabItems.test.ts` |
 | Overview KPIs + money totals | `app/utils/audit/__tests__/buildIntegrityOverviewStats.test.ts`, `splitIntegrityTimestamp.test.ts`, `buildIntegrityMoneyTotals.test.ts`, `formatIntegrityMoney.test.ts` |
-| List collapse / change labels | `app/utils/audit/__tests__/selectVisibleItems.test.ts`, `splitAlterationLabel.test.ts` |
+| List collapse / change labels | `app/utils/audit/__tests__/selectVisibleItems.test.ts`, `splitAlterationLabel.test.ts`, `formatIntegrityAlterationValue.test.ts` |
 | Seal badge / pack kind | `app/utils/audit/__tests__/resolveSealVerifyBadge.test.ts`, `resolveLeafPackKind.test.ts` |
 | TTL cache | `app/utils/audit/__tests__/createTtlCache.test.ts` |
-| Copy / tabs constants | `app/constants/audit/__tests__/integrityPanelCopy.test.ts`, `integrityPanelTabs.test.ts`, `followTheMoneyCopy.test.ts`, `integrityListCopy.test.ts` |
+| Copy / tabs constants | `app/constants/audit/__tests__/integrityPanelCopy.test.ts`, `integrityPanelTabs.test.ts`, `followTheMoneyCopy.test.ts`, `integrityListCopy.test.ts`, `integrityAlterationMoneyFields.test.ts` |
 
 Run: `npm run test:unit`

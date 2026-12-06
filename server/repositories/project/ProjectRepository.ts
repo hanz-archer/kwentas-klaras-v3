@@ -1,6 +1,10 @@
 import { prisma } from '../../lib/prisma';
 import type { Prisma, PrismaClient, Project } from '@prisma/client';
 import { IProjectRepository } from '../../interfaces/repositories/IProjectRepository';
+import {
+  mongoSoftDeleteActiveWhere,
+  mongoSoftDeleteDeletedWhere,
+} from '../../utils/mongo/softDeleteWhere';
 
 export class ProjectRepository implements IProjectRepository {
   private client: PrismaClient;
@@ -14,19 +18,33 @@ export class ProjectRepository implements IProjectRepository {
   }
 
   async findAll(): Promise<Project[]> {
-    const projects = await this.client.project.findMany();
-    const activeProjects = projects.filter(project => !project.deletedAt);
-    return activeProjects.sort((a, b) => {
-      if (!a.createdAt && !b.createdAt) return a.name.localeCompare(b.name);
-      if (!a.createdAt) return 1;
-      if (!b.createdAt) return -1;
-      return b.createdAt.getTime() - a.createdAt.getTime();
+    return this.client.project.findMany({
+      where: { ...mongoSoftDeleteActiveWhere },
+      orderBy: [{ createdAt: 'desc' }, { name: 'asc' }],
     });
   }
 
   async findById(id: string): Promise<Project | null> {
     const project = await this.client.project.findUnique({ where: { id } });
     return project && !project.deletedAt ? project : null;
+  }
+
+  async findByIds(ids: string[]): Promise<Project[]> {
+    if (ids.length === 0) {
+      return [];
+    }
+    return this.client.project.findMany({
+      where: {
+        id: { in: ids },
+        ...mongoSoftDeleteActiveWhere,
+      },
+    });
+  }
+
+  async countActive(): Promise<number> {
+    return this.client.project.count({
+      where: { ...mongoSoftDeleteActiveWhere },
+    });
   }
 
   async findUnique(args: { where: { id: string } }): Promise<Project | null> {
@@ -45,12 +63,9 @@ export class ProjectRepository implements IProjectRepository {
   }
 
   async findDeleted(): Promise<Project[]> {
-    const projects = await this.client.project.findMany();
-    const deletedProjects = projects.filter(project => project.deletedAt !== null);
-    return deletedProjects.sort((a, b) => {
-      const aTime = a.deletedAt?.getTime() ?? 0;
-      const bTime = b.deletedAt?.getTime() ?? 0;
-      return bTime - aTime;
+    return this.client.project.findMany({
+      where: { ...mongoSoftDeleteDeletedWhere },
+      orderBy: { deletedAt: 'desc' },
     });
   }
 

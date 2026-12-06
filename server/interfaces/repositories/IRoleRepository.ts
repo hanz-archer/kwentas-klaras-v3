@@ -8,4 +8,5 @@ export interface IRoleRepository {
   updateById(id: string, data: Prisma.RoleUpdateInput): Promise<Role>
   deleteById(id: string): Promise<Role>
   countUsersBySlug(slug: string): Promise<number>
+  countUsersBySlugs(slugs: string[]): Promise<Map<string, number>>
 }

@@ -3,6 +3,7 @@ import type { Prisma, User } from '@prisma/client';
 export interface IUserRepository {
   create(data: Prisma.UserCreateInput): Promise<User>;
   findAll(): Promise<User[]>;
+  countActive(): Promise<number>;
   findById(id: string): Promise<User | null>;
   updateById(id: string, update: Prisma.UserUpdateInput): Promise<User>;
   deleteById(id: string): Promise<User>;

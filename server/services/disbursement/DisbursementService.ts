@@ -28,16 +28,10 @@ export class DisbursementService {
 
   async list() {
     const disbursements = await this.repo.findAll();
-    
-    // Fetch project names for all unique project IDs
-    const projectIds = [...new Set(disbursements.map(d => d.projectId))];
-    const projects = await Promise.all(
-      projectIds.map(id => this.projectRepo.findById(id))
-    );
-    const projectMap = new Map(
-      projects.filter(p => p !== null).map(p => [p!.id, p!.name])
-    );
-    
+    const projectIds = [...new Set(disbursements.map((d) => d.projectId))];
+    const projects = await this.projectRepo.findByIds(projectIds);
+    const projectMap = new Map(projects.map((project) => [project.id, project.name]));
+
     return DisbursementSerializer.list(disbursements, projectMap);
   }
 

@@ -1,48 +1,14 @@
 import { ProjectService } from '../../services/project/ProjectService'
-import { ComputationService } from '../../services/computation/ComputationService'
+import { ProjectFinancialEnrichmentService } from '../../services/project/ProjectFinancialEnrichmentService'
 import { withErrorHandler } from '../../utils/errorHandler'
 
 export default defineEventHandler(async (event) => {
   return await withErrorHandler(async () => {
     const projectService = new ProjectService()
-    const computationService = new ComputationService()
-    
+    const enrichmentService = new ProjectFinancialEnrichmentService()
+
     const projects = await projectService.list()
-    
-    const projectsWithUtilization = await Promise.all(
-      projects.map(async (project) => {
-        if (!project.id || !project.appropriation) {
-          return {
-            ...project,
-            utilizationRate: 0,
-            totalBudget: 0,
-            totalObligations: 0,
-            totalDisbursements: 0,
-            remainingBalance: 0,
-          }
-        }
-
-        const [utilizationRate, totalAddedBudget, totalObligations, totalDisbursements, remainingBalance] = await Promise.all([
-          computationService.calculateUtilizationRate(project.id, project.appropriation),
-          computationService.calculateTotalAddedBudget(project.id),
-          computationService.calculateTotalObligations(project.id),
-          computationService.calculateTotalDisbursements(project.id),
-          computationService.calculateRemainingBalance(project.id, project.appropriation),
-        ])
-
-        const totalBudget = project.appropriation + totalAddedBudget
-
-        return {
-          ...project,
-          utilizationRate,
-          totalBudget,
-          totalAddedBudget,
-          totalObligations,
-          totalDisbursements,
-          remainingBalance,
-        }
-      })
-    )
+    const projectsWithUtilization = await enrichmentService.enrichProjects(projects)
 
     return {
       success: true,

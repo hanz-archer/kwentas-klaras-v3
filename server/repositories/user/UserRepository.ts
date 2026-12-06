@@ -1,6 +1,20 @@
 import { prisma } from '../../lib/prisma';
 import type { Prisma, PrismaClient, User } from '@prisma/client';
 import { IUserRepository } from '../../interfaces/repositories/IUserRepository';
+import {
+  mongoSoftDeleteActiveWhere,
+  mongoSoftDeleteDeletedWhere,
+} from '../../utils/mongo/softDeleteWhere';
+
+const activeUserProfileWhere: Prisma.UserWhereInput = {
+  ...mongoSoftDeleteActiveWhere,
+  firebaseId: { not: null },
+  firstName: { not: null },
+  lastName: { not: null },
+  username: { not: null },
+  email: { not: null },
+  department: { not: null },
+};
 
 export class UserRepository implements IUserRepository {
   private client: PrismaClient;
@@ -14,30 +28,22 @@ export class UserRepository implements IUserRepository {
   }
 
   async findAll(): Promise<User[]> {
-    const users = await this.client.user.findMany();
-    const activeUsers = users.filter(user => !user.deletedAt);
-    const validUsers = activeUsers.filter((user): user is User => 
-      user.firebaseId !== null &&
-      user.firstName !== null &&
-      user.lastName !== null &&
-      user.username !== null &&
-      user.email !== null &&
-      user.department !== null
-    );
-    return validUsers.sort((a, b) => {
-      const aTime = a.createdAt?.getTime() ?? 0;
-      const bTime = b.createdAt?.getTime() ?? 0;
-      return bTime - aTime;
+    return this.client.user.findMany({
+      where: { ...activeUserProfileWhere },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  async countActive(): Promise<number> {
+    return this.client.user.count({
+      where: { ...activeUserProfileWhere },
     });
   }
 
   async findDeleted(): Promise<User[]> {
-    const users = await this.client.user.findMany();
-    const deletedUsers = users.filter(user => user.deletedAt !== null);
-    return deletedUsers.sort((a, b) => {
-      const aTime = a.deletedAt?.getTime() ?? 0;
-      const bTime = b.deletedAt?.getTime() ?? 0;
-      return bTime - aTime;
+    return this.client.user.findMany({
+      where: { ...mongoSoftDeleteDeletedWhere },
+      orderBy: { deletedAt: 'desc' },
     });
   }
 

@@ -39,6 +39,15 @@ export class AdditionalBudgetRepository implements IAdditionalBudgetRepository {
     });
   }
 
+  async findByProjectIds(projectIds: string[]): Promise<AdditionalBudget[]> {
+    if (projectIds.length === 0) {
+      return [];
+    }
+    return this.client.additionalBudget.findMany({
+      where: { projectId: { in: projectIds } },
+    });
+  }
+
   async updateById(id: string, update: Prisma.AdditionalBudgetUpdateInput): Promise<AdditionalBudget> {
     return this.client.additionalBudget.update({ where: { id }, data: update });
   }

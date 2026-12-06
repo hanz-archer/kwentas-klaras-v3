@@ -18,10 +18,17 @@ export class ProjectService {
 
   async list() {
     const projects = await this.repo.findAll();
-    
-    // Calculate total added budget for each project using centralized computation service
-    const budgetsMap = await this.computationService.calculateTotalAddedBudgetsMap();
-    
+    const projectIds = projects.map((project) => project.id);
+    const budgetsMap = await this.computationService.calculateTotalAddedBudgetsMap(projectIds);
+
+    return ProjectSerializer.list(projects, budgetsMap);
+  }
+
+  async listByIds(ids: string[]) {
+    const projects = await this.repo.findByIds(ids);
+    const projectIds = projects.map((project) => project.id);
+    const budgetsMap = await this.computationService.calculateTotalAddedBudgetsMap(projectIds);
+
     return ProjectSerializer.list(projects, budgetsMap);
   }
 

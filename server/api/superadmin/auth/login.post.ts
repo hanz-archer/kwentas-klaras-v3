@@ -4,14 +4,19 @@ import {
   setSuperadminSessionCookie,
   timingSafeEqualString,
 } from '../../../utils/superadminSession'
+import { requireTurnstile } from '../../../utils/turnstile/requireTurnstile'
+import { TURNSTILE_ACTION_SUPERADMIN_LOGIN } from '../../../../app/constants/auth/turnstile'
 
 export default defineEventHandler(async (event) => {
   await strictRateLimiter(event)
 
   return await withErrorHandler(async () => {
-    const body = await readBody<{ email?: string; password?: string }>(event)
-    const email = body.email?.trim().toLowerCase() || ''
-    const password = body.password || ''
+    const body = await readBody<Record<string, unknown>>(event)
+    await requireTurnstile(event, body, TURNSTILE_ACTION_SUPERADMIN_LOGIN)
+
+    const email =
+      typeof body.email === 'string' ? body.email.trim().toLowerCase() : ''
+    const password = typeof body.password === 'string' ? body.password : ''
 
     if (!email || !password) {
       throw createError({

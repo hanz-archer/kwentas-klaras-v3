@@ -32,23 +32,17 @@ export class ComputationService {
    */
   async calculateTotalAddedBudgetsMap(projectIds?: string[]): Promise<Map<string, number>> {
     const budgetsMap = new Map<string, number>();
-    
-    let allBudgets: Awaited<ReturnType<typeof this.budgetRepo.findAll>>;
-    if (projectIds && projectIds.length > 0) {
-      // If specific project IDs are provided, fetch budgets for those projects only
-      const budgetsPromises = projectIds.map(id => this.budgetRepo.findByProjectId(id));
-      const budgetsArrays = await Promise.all(budgetsPromises);
-      allBudgets = budgetsArrays.flat();
-    } else {
-      // Otherwise, fetch all budgets
-      allBudgets = await this.budgetRepo.findAll();
-    }
-    
+
+    const allBudgets =
+      projectIds && projectIds.length > 0
+        ? await this.budgetRepo.findByProjectIds(projectIds)
+        : await this.budgetRepo.findAll();
+
     allBudgets.forEach(budget => {
       const currentTotal = budgetsMap.get(budget.projectId) ?? 0;
       budgetsMap.set(budget.projectId, currentTotal + budget.amount);
     });
-    
+
     return budgetsMap;
   }
 
@@ -70,23 +64,17 @@ export class ComputationService {
    */
   async calculateTotalObligationsMap(projectIds?: string[]): Promise<Map<string, number>> {
     const obligationsMap = new Map<string, number>();
-    
-    let allObligations: Awaited<ReturnType<typeof this.obligationRepo.findAll>>;
-    if (projectIds && projectIds.length > 0) {
-      // If specific project IDs are provided, fetch obligations for those projects only
-      const obligationsPromises = projectIds.map(id => this.obligationRepo.findByProjectId(id));
-      const obligationsArrays = await Promise.all(obligationsPromises);
-      allObligations = obligationsArrays.flat();
-    } else {
-      // Otherwise, fetch all obligations
-      allObligations = await this.obligationRepo.findAll();
-    }
-    
+
+    const allObligations =
+      projectIds && projectIds.length > 0
+        ? await this.obligationRepo.findByProjectIds(projectIds)
+        : await this.obligationRepo.findAll();
+
     allObligations.forEach(obligation => {
       const currentTotal = obligationsMap.get(obligation.projectId) ?? 0;
       obligationsMap.set(obligation.projectId, currentTotal + obligation.amount);
     });
-    
+
     return obligationsMap;
   }
 
@@ -108,23 +96,17 @@ export class ComputationService {
    */
   async calculateTotalDisbursementsMap(projectIds?: string[]): Promise<Map<string, number>> {
     const disbursementsMap = new Map<string, number>();
-    
-    let allDisbursements: Awaited<ReturnType<typeof this.disbursementRepo.findAll>>;
-    if (projectIds && projectIds.length > 0) {
-      // If specific project IDs are provided, fetch disbursements for those projects only
-      const disbursementsPromises = projectIds.map(id => this.disbursementRepo.findByProjectId(id));
-      const disbursementsArrays = await Promise.all(disbursementsPromises);
-      allDisbursements = disbursementsArrays.flat();
-    } else {
-      // Otherwise, fetch all disbursements
-      allDisbursements = await this.disbursementRepo.findAll();
-    }
-    
+
+    const allDisbursements =
+      projectIds && projectIds.length > 0
+        ? await this.disbursementRepo.findByProjectIds(projectIds)
+        : await this.disbursementRepo.findAll();
+
     allDisbursements.forEach(disbursement => {
       const currentTotal = disbursementsMap.get(disbursement.projectId) ?? 0;
       disbursementsMap.set(disbursement.projectId, currentTotal + disbursement.amount);
     });
-    
+
     return disbursementsMap;
   }
 
@@ -225,23 +207,19 @@ export class ComputationService {
    */
   async calculateApprovedDisbursementsMap(projectIds?: string[]): Promise<Map<string, number>> {
     const approvedDisbursementsMap = new Map<string, number>();
-    
-    let allDisbursements: Awaited<ReturnType<typeof this.disbursementRepo.findAll>>;
-    if (projectIds && projectIds.length > 0) {
-      const disbursementsPromises = projectIds.map(id => this.disbursementRepo.findByProjectId(id));
-      const disbursementsArrays = await Promise.all(disbursementsPromises);
-      allDisbursements = disbursementsArrays.flat();
-    } else {
-      allDisbursements = await this.disbursementRepo.findAll();
-    }
-    
+
+    const allDisbursements =
+      projectIds && projectIds.length > 0
+        ? await this.disbursementRepo.findByProjectIds(projectIds)
+        : await this.disbursementRepo.findAll();
+
     allDisbursements
       .filter(d => d.status === 'approved')
       .forEach(disbursement => {
         const currentTotal = approvedDisbursementsMap.get(disbursement.projectId) ?? 0;
         approvedDisbursementsMap.set(disbursement.projectId, currentTotal + disbursement.amount);
       });
-    
+
     return approvedDisbursementsMap;
   }
 }

@@ -1,4 +1,5 @@
 import { useAuthStore } from '~/stores/authStore'
+import { waitForAuthReady } from '~/composables/auth/useAuthReady'
 import { canAbilityAccessPath, findFirstAllowedAdminPath } from '~/utils/adminNavAccess'
 
 export default defineNuxtRouteMiddleware(async (to) => {
@@ -18,14 +19,12 @@ export default defineNuxtRouteMiddleware(async (to) => {
     return
   }
 
+  await waitForAuthReady()
+
   const authStore = useAuthStore()
 
-  if (!authStore.isAuthenticated) {
-    await nextTick()
-    
-    if (!authStore.isAuthenticated) {
-      return navigateTo('/auth/login', { replace: true })
-    }
+  if (!authStore.isAuthenticated.value) {
+    return navigateTo('/auth/login', { replace: true })
   }
 
   if (!canAbilityAccessPath(authStore.ability.value, to.path)) {

@@ -23,6 +23,20 @@ System seed (also auto-ensured on Superadmin/API bootstrap):
 - Role `admin` → all seeded permissions including `manage:all`
 - Role `staffs` → all admin **nav** reads except Users (`read:User`), all project-detail **read** tab permissions, `read:Profile`, `update:Profile`
 
+### Bootstrap / overview performance
+
+`RbacBootstrapService.ensureDefaults()` runs on Superadmin roles/permissions list, overview summary, and municipal `/api/auth/me`.
+
+- **Batched**: one `findByKeys` for the catalog (not one query per permission), `createMany` for missing rows, `createLinks` for missing role links only
+- **Memoized** in-process after a successful run so warm serverless instances skip repeat work
+- Municipal Firebase `auth.client` **skips** `/api/auth/me` on `/superadmin/*` so Superadmin pages are not blocked by municipal session restore
+- **Overview** (`GET /api/superadmin/summary`) uses `SuperadminSummaryService` → parallel `count()` queries only (no full role list / N+1 enrichment)
+- **Roles list** batches permission links + user counts (`findPermissionIdsByRoleIds`, `countUsersBySlugs`)
+
+See `docs/n-plus-one.md` and `.cursor/rules/no-n-plus-one.mdc`.
+
+First request after a cold Vercel start can still pay Nitro/Prisma cold-start TTFB; subsequent Superadmin calls on a warm instance should be much faster.
+
 ### Admin sidebar nav permissions
 
 | Nav item | Permission |
@@ -62,7 +76,7 @@ npm run seed:roles-permissions
 
 ## Superadmin auth
 
-1. `POST /api/superadmin/auth/login` — timing-safe compare against env; sets httpOnly `superadmin_session`
+1. `POST /api/superadmin/auth/login` — Cloudflare Turnstile siteverify (`action=superadmin-login`), then timing-safe compare against env; sets httpOnly `superadmin_session` (see `docs/turnstile.md`)
 2. `GET /api/superadmin/auth/me` — session check
 3. `POST /api/superadmin/auth/logout` — clears cookie
 4. All `/api/superadmin/**` mutating routes use `requireSuperadmin` + CSRF (CSRF accepts municipal `session_token` or `superadmin_session`)
@@ -78,6 +92,19 @@ UI:
 - `/superadmin/roles` + `/superadmin/roles/:id`
 - `/superadmin/permissions`
 - `/superadmin/barangays`, `/superadmin/services`, `/superadmin/implementing-units` (see `docs/superadmin-catalogs.md`)
+
+### Role edit save
+
+`/superadmin/roles/:id` edits name, description, and assigned permission IDs.
+
+- **Save Role** appears in three places so it stays reachable on long permission lists:
+  1. Sticky page header (stays at top while scrolling)
+  2. End of the permissions card (in document flow)
+  3. Fixed chrome bar under the scroll pane (always visible — not CSS `sticky bottom`, which only appears near the end of the list)
+- Button styling matches other Superadmin saves (`bg-blue-600` / `hover:bg-blue-700`) — not `bg-brand-blue`, which may not emit a visible background in this Tailwind setup
+- Save calls `PUT /api/superadmin/roles/:id` with `{ name, description, permissionIds }`
+- Logic lives in `useRoleDetail` + `useRoles.updateRole`; copy in `constants/rbac/roleDetailMessages.ts`
+- Success shows “Role saved.”; failures surface the API/error message inline
 
 Async first paint uses skeleton placeholders under `app/components/skeletons/superadmin/` (no “Loading…” copy).
 
@@ -99,6 +126,12 @@ npm run test:unit
 | Area | Path |
 | --- | --- |
 | Permission catalog | `app/constants/rbac/__tests__/permissionCatalog.test.ts` |
+| Role detail messages | `app/constants/rbac/__tests__/roleDetailMessages.test.ts` |
+| Permission grouping | `app/utils/rbac/__tests__/groupPermissionsBySubject.test.ts` |
+| RBAC bootstrap plan | `server/utils/rbac/__tests__/rbacBootstrapPlan.test.ts` |
+| RBAC bootstrap service | `server/services/rbac/__tests__/RbacBootstrapService.test.ts` |
+| Superadmin summary counts | `server/services/superadmin/__tests__/SuperadminSummaryService.test.ts` |
+| N+1 guidance | `docs/n-plus-one.md` |
 | Admin nav permissions | `app/constants/admin/__tests__/adminNavPermissions.test.ts` |
 | Admin nav access helpers | `app/utils/__tests__/adminNavAccess.test.ts` |
 | Project detail tab permissions | `app/constants/project/__tests__/detailTabPermissions.test.ts` |
@@ -109,4 +142,4 @@ npm run test:unit
 | Role department rule | `app/utils/user/__tests__/roleRequiresDepartment.test.ts` |
 | Role label formatting | `app/utils/user/__tests__/formatRoleLabel.test.ts` |
 
-Covers permission key validation, role slug validation, admin nav + project-detail permission maps, user role assignment helpers, and ability building from permission grants.
+Covers permission key validation, role slug validation, role edit save copy/grouping, admin nav + project-detail permission maps, user role assignment helpers, and ability building from permission grants.

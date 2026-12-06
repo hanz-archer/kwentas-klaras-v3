@@ -58,7 +58,11 @@
               </NuxtLink>
             </div>
           </div>
-          <div class="mt-6">
+          <TurnstileWidget
+            ref="turnstileRef"
+            :action="turnstileAction"
+          />
+          <div>
             <button
               type="submit"
               :disabled="loading"
@@ -95,23 +99,29 @@
 <script setup lang="ts">
 import { useLogin } from '~/composables/auth/useLogin'
 import ErrorModal from '~/components/ui/ErrorModal.vue'
+import TurnstileWidget from '~/components/auth/TurnstileWidget.vue'
+import { TURNSTILE_ACTION_LOGIN } from '~/constants/auth/turnstile'
 
 definePageMeta({
   layout: false,
 })
 
-const { 
-  form, 
-  loading, 
-  showPassword, 
+const turnstileAction = TURNSTILE_ACTION_LOGIN
+const turnstileRef = ref<{ reset: () => void; getToken: () => string } | null>(null)
+
+const {
+  form,
+  loading,
+  showPassword,
   showErrorModal,
   errorMessage,
-  handleLogin, 
+  handleLogin,
   togglePasswordVisibility,
   closeErrorModal,
 } = useLogin()
 
 const handleSubmit = async () => {
-  await handleLogin()
+  const token = turnstileRef.value?.getToken() || ''
+  await handleLogin(token, () => turnstileRef.value?.reset())
 }
 </script>

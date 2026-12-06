@@ -111,13 +111,22 @@ export class GraphsService {
 
   async getDepartmentUtilizationRates(): Promise<Record<string, number>> {
     const projects = await this.projectRepo.findAll()
+    const projectsWithData = projects.filter(
+      (project) => project.id && project.appropriation != null && project.implementingUnit
+    )
+
+    const utilizationRatesMap = await this.computationService.calculateUtilizationRatesMap(
+      projectsWithData.map((project) => ({
+        id: project.id,
+        appropriation: project.appropriation,
+      }))
+    )
+
     const departmentData: Record<string, { totalUtilization: number; count: number }> = {}
 
-    for (const project of projects) {
-      if (!project.id || !project.appropriation || !project.implementingUnit) continue
-
-      const department = project.implementingUnit
-      const utilizationRate = await this.computationService.calculateUtilizationRate(project.id, project.appropriation)
+    for (const project of projectsWithData) {
+      const department = project.implementingUnit as string
+      const utilizationRate = utilizationRatesMap.get(project.id) || 0
 
       if (!departmentData[department]) {
         departmentData[department] = { totalUtilization: 0, count: 0 }
@@ -129,7 +138,7 @@ export class GraphsService {
 
     const departmentUtilizationRates: Record<string, number> = {}
 
-    Object.keys(departmentData).forEach(department => {
+    Object.keys(departmentData).forEach((department) => {
       const data = departmentData[department]
       if (data.count > 0) {
         departmentUtilizationRates[department] = Number((data.totalUtilization / data.count).toFixed(2))
@@ -141,14 +150,22 @@ export class GraphsService {
 
   async getAverageUtilizationRate(): Promise<number> {
     const projects = await this.projectRepo.findAll()
+    const projectsWithData = projects.filter(
+      (project) => project.id && project.appropriation != null
+    )
+
+    const utilizationRatesMap = await this.computationService.calculateUtilizationRatesMap(
+      projectsWithData.map((project) => ({
+        id: project.id,
+        appropriation: project.appropriation,
+      }))
+    )
+
     let totalUtilization = 0
     let totalEntries = 0
 
-    for (const project of projects) {
-      if (!project.id || !project.appropriation) continue
-
-      const utilizationRate = await this.computationService.calculateUtilizationRate(project.id, project.appropriation)
-      totalUtilization += utilizationRate
+    for (const project of projectsWithData) {
+      totalUtilization += utilizationRatesMap.get(project.id) || 0
       totalEntries += 1
     }
 

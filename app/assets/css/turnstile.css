@@ -1,0 +1,10 @@
+/* Stretch Turnstile iframe to match full-width login inputs */
+.cf-turnstile {
+  width: 100% !important;
+}
+
+.cf-turnstile > div,
+.cf-turnstile iframe {
+  width: 100% !important;
+  max-width: 100% !important;
+}

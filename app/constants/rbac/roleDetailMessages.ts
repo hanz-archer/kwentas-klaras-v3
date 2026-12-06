@@ -1,0 +1,6 @@
+export const ROLE_DETAIL_SAVE_LABEL = 'Save Role'
+export const ROLE_DETAIL_SAVING_LABEL = 'Saving...'
+export const ROLE_DETAIL_SAVE_SUCCESS = 'Role saved.'
+export const ROLE_DETAIL_SAVE_FAILED = 'Failed to save role'
+export const ROLE_DETAIL_LOAD_FAILED = 'Failed to load role'
+export const ROLE_DETAIL_SAVE_HINT = 'Edit name, description, or permissions, then save.'

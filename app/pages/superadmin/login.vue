@@ -23,6 +23,10 @@
               required
             />
           </div>
+          <TurnstileWidget
+            ref="turnstileRef"
+            :action="turnstileAction"
+          />
           <p v-if="errorMessage" class="text-sm text-red-600">{{ errorMessage }}</p>
           <button
             type="submit"
@@ -49,6 +53,8 @@
 
 <script setup lang="ts">
 import { useSuperadminAuth } from '~/composables/superadmin/useSuperadminAuth'
+import TurnstileWidget from '~/components/auth/TurnstileWidget.vue'
+import { TURNSTILE_ACTION_SUPERADMIN_LOGIN } from '~/constants/auth/turnstile'
 
 definePageMeta({
   layout: false,
@@ -56,6 +62,8 @@ definePageMeta({
 
 const email = ref('')
 const password = ref('')
+const turnstileAction = TURNSTILE_ACTION_SUPERADMIN_LOGIN
+const turnstileRef = ref<{ reset: () => void; getToken: () => string } | null>(null)
 const { login, loading, errorMessage, refreshSession } = useSuperadminAuth()
 
 onMounted(async () => {
@@ -66,6 +74,7 @@ onMounted(async () => {
 })
 
 const handleSubmit = async () => {
-  await login(email.value, password.value)
+  const token = turnstileRef.value?.getToken() || ''
+  await login(email.value, password.value, token, () => turnstileRef.value?.reset())
 }
 </script>
