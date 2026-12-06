@@ -19,6 +19,18 @@ Protects interactive login on:
 
 Tokens are single-use. After a failed login the widget is reset so the user can retry.
 
+## Content Security Policy
+
+Production CSP (`CONTENT_SECURITY_POLICY` in `app/constants/security/contentSecurityPolicy.ts`, applied by `server/middleware/security-headers.ts`) must allow Turnstile or the widget never loads and login returns **403** with an empty token:
+
+| Directive | Allowed |
+| --- | --- |
+| `script-src` | `https://challenges.cloudflare.com` |
+| `frame-src` | `https://challenges.cloudflare.com` |
+| `connect-src` | `https://challenges.cloudflare.com` |
+
+Origin constant: `TURNSTILE_CHALLENGES_ORIGIN` (`app/constants/auth/turnstileOrigins.ts`).
+
 Session restore for municipal users uses `GET /api/auth/me` (Firebase Bearer) and refreshes the CSRF `session_token` cookie there — it does **not** call `/api/auth/login`, so restore is not Turnstile-gated.
 
 ## Env
@@ -36,6 +48,9 @@ Production `TURNSTILE_HOSTNAMES` must **not** include localhost when that deploy
 | Layer | Path |
 | --- | --- |
 | Constants | `app/constants/auth/turnstile.ts` |
+| CSP origin | `app/constants/auth/turnstileOrigins.ts` |
+| Production CSP | `app/constants/security/contentSecurityPolicy.ts` |
+| Security headers | `server/middleware/security-headers.ts` |
 | Widget | `app/components/auth/TurnstileWidget.vue` |
 | Width CSS | `app/assets/css/turnstile.css` |
 | FE composable | `app/composables/auth/useTurnstile.ts` |
@@ -45,10 +60,16 @@ Production `TURNSTILE_HOSTNAMES` must **not** include localhost when that deploy
 ## Tests
 
 ```bash
-node --import tsx --test app/constants/auth/__tests__/turnstile.test.ts server/utils/turnstile/__tests__/verifyTurnstileToken.test.ts
+node --import tsx --test \
+  app/constants/auth/__tests__/turnstile.test.ts \
+  app/constants/auth/__tests__/turnstileOrigins.test.ts \
+  app/constants/security/__tests__/contentSecurityPolicy.test.ts \
+  server/utils/turnstile/__tests__/verifyTurnstileToken.test.ts
 ```
 
 | Area | Path |
 | --- | --- |
 | Actions / field name | `app/constants/auth/__tests__/turnstile.test.ts` |
+| Challenges origin | `app/constants/auth/__tests__/turnstileOrigins.test.ts` |
+| CSP allows Turnstile | `app/constants/security/__tests__/contentSecurityPolicy.test.ts` |
 | Hostname / token shape | `server/utils/turnstile/__tests__/verifyTurnstileToken.test.ts` |
