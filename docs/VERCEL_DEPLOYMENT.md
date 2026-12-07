@@ -229,6 +229,17 @@ Key settings in Vercel dashboard:
 
 ## Troubleshooting
 
+### Error: bulk-export ENOENT `server/templates/template_report.xlsx`
+
+**Problem:**
+```
+ENOENT: no such file or directory, open '/var/task/server/templates/template_report.xlsx'
+```
+
+**Cause:** Vercel serverless bundles do not ship raw `server/templates` files when read via `fs` from `cwd`.
+
+**Solution:** Bundle templates with Nitro `serverAssets` and load via `loadReportTemplateBuffer` / `useStorage('assets:templates')`. See `docs/reports-export.md`.
+
 ### Error: "No prebuilt output found"
 
 **Problem:**

@@ -2,11 +2,13 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import {
   ROLE_DETAIL_LOAD_FAILED,
+  ROLE_DETAIL_MANAGE_ALL_HINT,
   ROLE_DETAIL_SAVE_FAILED,
   ROLE_DETAIL_SAVE_HINT,
   ROLE_DETAIL_SAVE_LABEL,
   ROLE_DETAIL_SAVE_SUCCESS,
   ROLE_DETAIL_SAVING_LABEL,
+  ROLE_MANAGE_ALL_PERMISSION_KEY,
 } from '../roleDetailMessages'
 
 describe('roleDetailMessages', () => {
@@ -20,5 +22,8 @@ describe('roleDetailMessages', () => {
       ROLE_DETAIL_SAVE_HINT,
       'Edit name, description, or permissions, then save.'
     )
+    assert.equal(ROLE_MANAGE_ALL_PERMISSION_KEY, 'manage:all')
+    assert.match(ROLE_DETAIL_MANAGE_ALL_HINT, /Manage All/i)
   })
 })
+

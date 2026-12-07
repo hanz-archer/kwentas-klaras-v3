@@ -78,4 +78,103 @@ describe('RbacBootstrapService', () => {
     assert.equal(createManyCalls, 0)
     assert.equal(createLinkCalls, 0)
   })
+
+  it('does not re-grant removed admin permissions after a customized save', async () => {
+    let createLinkCalls = 0
+    const existing = DEFAULT_PERMISSION_CATALOG.map((item, index) =>
+      makePermission(item.key, `perm-${index}`)
+    )
+    // Simulate Superadmin leaving only one permission on admin.
+    const customizedAdminPermissionIds = [existing[0]!.id]
+
+    const permissionRepository = {
+      findByKeys: async () => existing,
+      createMany: async () => 0,
+    }
+
+    const roleRepository = {
+      findBySlug: async (slug: string) =>
+        ({
+          id: `role-${slug}`,
+          slug,
+          name: slug,
+          description: null,
+          isSystem: true,
+          createdAt: null,
+          updatedAt: null,
+        }) as Role,
+      create: async () => {
+        throw new Error('create should not run when roles exist')
+      },
+    }
+
+    const rolePermissionRepository = {
+      findPermissionIdsByRoleId: async (roleId: string) => {
+        if (roleId === 'role-admin') {
+          return customizedAdminPermissionIds
+        }
+        // Staff still empty → may seed once; not under test here.
+        return customizedAdminPermissionIds
+      },
+      createLinks: async () => {
+        createLinkCalls += 1
+      },
+    }
+
+    const service = new RbacBootstrapService(
+      roleRepository as never,
+      permissionRepository as never,
+      rolePermissionRepository as never
+    )
+
+    await service.ensureDefaults()
+
+    assert.equal(createLinkCalls, 0)
+  })
+
+  it('seeds default links when a system role has zero permissions', async () => {
+    let createLinkCalls = 0
+    const existing = DEFAULT_PERMISSION_CATALOG.map((item, index) =>
+      makePermission(item.key, `perm-${index}`)
+    )
+
+    const permissionRepository = {
+      findByKeys: async () => existing,
+      createMany: async () => 0,
+    }
+
+    const roleRepository = {
+      findBySlug: async (slug: string) =>
+        ({
+          id: `role-${slug}`,
+          slug,
+          name: slug,
+          description: null,
+          isSystem: true,
+          createdAt: null,
+          updatedAt: null,
+        }) as Role,
+      create: async () => {
+        throw new Error('create should not run when roles exist')
+      },
+    }
+
+    const rolePermissionRepository = {
+      findPermissionIdsByRoleId: async () => [],
+      createLinks: async () => {
+        createLinkCalls += 1
+      },
+    }
+
+    const service = new RbacBootstrapService(
+      roleRepository as never,
+      permissionRepository as never,
+      rolePermissionRepository as never
+    )
+
+    await service.ensureDefaults()
+
+    // admin + staffs both empty → two seed createLinks calls
+    assert.equal(createLinkCalls, 2)
+  })
 })

@@ -1,14 +1,21 @@
 import { ref, computed, readonly } from 'vue'
 import { useReports } from './useReports'
 import { REPORT_TABS, type ReportTab } from '~/constants/report/reportTabs'
-import type { ProjectWithUtilization } from '~/types/report/projectReport'
+import {
+  REPORT_EXPORT_FILENAME,
+  REPORT_EXPORT_LOADING_MESSAGE,
+} from '~/constants/report/reportExportCopy'
 
 export const useReportsPage = () => {
   const { projects, loading, error, stats, categorizedProjects, fetchReports, formatUtilizationRate } = useReports()
-  
+
   const activeTab = ref<ReportTab>(REPORT_TABS.ALL)
   const selectedProjects = ref<string[]>([])
   const showExportConfirm = ref(false)
+  const isExporting = ref(false)
+  const showExportLoadingModal = ref(false)
+  const showExportSuccessModal = ref(false)
+  const exportMessage = ref(REPORT_EXPORT_LOADING_MESSAGE)
 
   const displayProjects = computed(() => {
     if (activeTab.value === REPORT_TABS.BELOW_50) {
@@ -41,7 +48,7 @@ export const useReportsPage = () => {
   })
 
   const allSelected = computed(() => {
-    return displayProjects.value.length > 0 && 
+    return displayProjects.value.length > 0 &&
            displayProjects.value.every(p => p.id && selectedProjects.value.includes(p.id))
   })
 
@@ -83,12 +90,20 @@ export const useReportsPage = () => {
   }
 
   const handleExportClick = () => {
-    if (selectedProjects.value.length === 0) return
+    if (selectedProjects.value.length === 0 || isExporting.value) return
     showExportConfirm.value = true
   }
 
   const confirmExport = async () => {
+    if (isExporting.value || selectedProjects.value.length === 0) {
+      showExportConfirm.value = false
+      return
+    }
+
     showExportConfirm.value = false
+    isExporting.value = true
+    showExportLoadingModal.value = true
+    exportMessage.value = REPORT_EXPORT_LOADING_MESSAGE
 
     try {
       const response = await $fetch<ArrayBuffer>('/api/projects/bulk-export', {
@@ -99,23 +114,34 @@ export const useReportsPage = () => {
       const blob = new Blob([response], {
         type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       })
-      
+
       const url = window.URL.createObjectURL(blob)
       const link = document.createElement('a')
       link.href = url
-      link.download = 'FDP Form 7.xlsx'
+      link.download = REPORT_EXPORT_FILENAME
       document.body.appendChild(link)
       link.click()
       document.body.removeChild(link)
       window.URL.revokeObjectURL(url)
       selectedProjects.value = []
-    } catch (err) {
-      console.error('Failed to export to Excel:', err)
+      showExportSuccessModal.value = true
+    } catch (err: unknown) {
+      console.error('[useReportsPage] export failed', {
+        error: err instanceof Error ? err.message : 'unknown',
+      })
+    } finally {
+      isExporting.value = false
+      showExportLoadingModal.value = false
     }
   }
 
   const cancelExport = () => {
+    if (isExporting.value) return
     showExportConfirm.value = false
+  }
+
+  const closeExportSuccessModal = () => {
+    showExportSuccessModal.value = false
   }
 
   return {
@@ -137,9 +163,14 @@ export const useReportsPage = () => {
     toggleSelectAll,
     handleTabChange,
     showExportConfirm: readonly(showExportConfirm),
+    isExporting: readonly(isExporting),
+    showExportLoadingModal: readonly(showExportLoadingModal),
+    showExportSuccessModal: readonly(showExportSuccessModal),
+    exportMessage: readonly(exportMessage),
     handleExportClick,
     confirmExport,
     cancelExport,
+    closeExportSuccessModal,
     REPORT_TABS,
   }
 }

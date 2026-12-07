@@ -5,6 +5,7 @@ import {
   buildPermissionCatalogFingerprint,
   findMissingPermissionIds,
   findMissingPermissionSeeds,
+  shouldSeedDefaultRolePermissions,
 } from '../rbacBootstrapPlan'
 
 const seed = (key: string): PermissionSeedItem => ({
@@ -48,4 +49,10 @@ describe('rbacBootstrapPlan', () => {
     )
     assert.deepEqual(missing, ['id-b'])
   })
+
+  it('seeds default role permissions only when the role has no links yet', () => {
+    assert.equal(shouldSeedDefaultRolePermissions(new Set()), true)
+    assert.equal(shouldSeedDefaultRolePermissions(new Set(['perm-1'])), false)
+  })
 })
+

@@ -69,6 +69,13 @@ export default defineNuxtConfig({
 
   nitro: {
     preset: 'vercel',
+    // Bundle Excel templates into the serverless function (Vercel has no raw server/templates on disk).
+    serverAssets: [
+      {
+        baseName: 'templates',
+        dir: './server/templates',
+      },
+    ],
     routeRules: {
       '/api/**': {
         headers: {

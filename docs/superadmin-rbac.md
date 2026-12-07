@@ -18,16 +18,21 @@ Dynamic roles and permissions for Kwentas Klaras, managed from a separate Supera
 | `permissions` | Permission catalog (`key`, `action`, `subject`, `label`, `isSystem`) |
 | `role_permissions` | Links roles to permissions |
 
-System seed (also auto-ensured on Superadmin/API bootstrap):
+System seed (first-time only via Superadmin/API bootstrap):
 
-- Role `admin` → all seeded permissions including `manage:all`
-- Role `staffs` → all admin **nav** reads except Users (`read:User`), all project-detail **read** tab permissions, `read:Profile`, `update:Profile`
+- Role `admin` → all seeded permissions including `manage:all` **only when the role has zero permission links**
+- Role `staffs` → default staff pack **only when that role has zero permission links**
+
+After Superadmin customizes a role and saves, bootstrap **does not** re-grant removed permissions (including `manage:all` / nav reads). New catalog permissions are **not** auto-added to already-seeded roles — assign them in Superadmin (or a one-shot migration).
+
+`manage:all` still overrides every granular check while it remains checked. Role edit shows a warning when it is selected.
 
 ### Bootstrap / overview performance
 
 `RbacBootstrapService.ensureDefaults()` runs on Superadmin roles/permissions list, overview summary, and municipal `/api/auth/me`.
 
-- **Batched**: one `findByKeys` for the catalog (not one query per permission), `createMany` for missing rows, `createLinks` for missing role links only
+- **Batched**: one `findByKeys` for the catalog (not one query per permission), `createMany` for missing permission rows
+- **Default role packs**: `createLinks` only when a system role has **no** links yet (`shouldSeedDefaultRolePermissions`) — never continuous “heal missing” after edits
 - **Memoized** in-process after a successful run so warm serverless instances skip repeat work
 - Municipal Firebase `auth.client` **skips** `/api/auth/me` on `/superadmin/*` so Superadmin pages are not blocked by municipal session restore
 - **Overview** (`GET /api/superadmin/summary`) uses `SuperadminSummaryService` → parallel `count()` queries only (no full role list / N+1 enrichment)

@@ -1,7 +1,9 @@
 import {
   ROLE_DETAIL_LOAD_FAILED,
+  ROLE_DETAIL_MANAGE_ALL_HINT,
   ROLE_DETAIL_SAVE_FAILED,
   ROLE_DETAIL_SAVE_SUCCESS,
+  ROLE_MANAGE_ALL_PERMISSION_KEY,
 } from '~/constants/rbac/roleDetailMessages'
 import type { RoleItem } from '~/types/rbac/role'
 import { groupPermissionsBySubject } from '~/utils/rbac/groupPermissionsBySubject'
@@ -24,6 +26,20 @@ export const useRoleDetail = (roleId: string) => {
   const selectedPermissionIds = ref<string[]>([])
 
   const groupedPermissions = computed(() => groupPermissionsBySubject(permissions.value))
+
+  const hasManageAllSelected = computed(() => {
+    const manageAll = permissions.value.find(
+      (permission) => permission.key === ROLE_MANAGE_ALL_PERMISSION_KEY
+    )
+    if (!manageAll) {
+      return false
+    }
+    return selectedPermissionIds.value.includes(manageAll.id)
+  })
+
+  const manageAllHint = computed(() =>
+    hasManageAllSelected.value ? ROLE_DETAIL_MANAGE_ALL_HINT : ''
+  )
 
   const loadRoleDetail = async () => {
     loading.value = true
@@ -79,6 +95,8 @@ export const useRoleDetail = (roleId: string) => {
     form,
     selectedPermissionIds,
     groupedPermissions,
+    hasManageAllSelected,
+    manageAllHint,
     loadRoleDetail,
     handleSave,
   }

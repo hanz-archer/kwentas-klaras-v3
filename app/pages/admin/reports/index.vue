@@ -81,19 +81,40 @@
             </div>
             <button
               v-if="!loading"
+              type="button"
               @click="handleExportClick"
-              :disabled="selectedProjects.length === 0"
+              :disabled="selectedProjects.length === 0 || isExporting"
               :class="[
                 'flex items-center gap-2 px-5 py-2.5 text-sm font-semibold rounded-lg transition-colors shadow-sm whitespace-nowrap',
-                selectedProjects.length > 0
+                selectedProjects.length > 0 && !isExporting
                   ? 'bg-blue-600 text-white hover:bg-blue-700'
                   : 'bg-gray-300 text-gray-500 cursor-not-allowed'
               ]"
             >
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg
+                v-if="isExporting"
+                class="w-4 h-4 animate-spin"
+                fill="none"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+              >
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+              </svg>
+              <svg
+                v-else
+                class="w-4 h-4"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+              >
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
               </svg>
-              Export Selected {{ selectedProjects.length > 0 ? `(${selectedProjects.length})` : '' }}
+              <span v-if="isExporting">{{ exportButtonBusy }}</span>
+              <span v-else>
+                {{ exportButtonIdle }}{{ selectedProjects.length > 0 ? ` (${selectedProjects.length})` : '' }}
+              </span>
             </button>
           </div>
 
@@ -214,12 +235,27 @@
 
     <ConfirmModal
       :is-open="showExportConfirm"
-      title="Export to FDP Form 7"
-      message="This will download the selected projects as FDP Form 7 - 20% Development Fund Utilization. Do you want to continue?"
-      confirm-text="Export"
-      cancel-text="Cancel"
+      :title="exportConfirmTitle"
+      :message="exportConfirmMessage"
+      :confirm-text="exportConfirmText"
+      :cancel-text="exportCancelText"
+      :loading="isExporting"
       @confirm="confirmExport"
       @cancel="cancelExport"
+    />
+
+    <LoadingModal
+      :show="showExportLoadingModal"
+      :title="exportLoadingTitle"
+      :message="exportMessage"
+      :duration="3500"
+    />
+
+    <SuccessModal
+      :show="showExportSuccessModal"
+      :title="exportSuccessTitle"
+      :message="exportSuccessMessage"
+      @close="closeExportSuccessModal"
     />
   </div>
 </template>
@@ -227,9 +263,22 @@
 <script setup lang="ts">
 import StatCard from '~/components/ui/StatCard.vue'
 import ConfirmModal from '~/components/ui/ConfirmModal.vue'
+import LoadingModal from '~/components/ui/LoadingModal.vue'
+import SuccessModal from '~/components/ui/SuccessModal.vue'
 import ReportsTableSkeleton from '~/components/skeletons/admin/reports/ReportsTableSkeleton.vue'
 import { useReportsPage } from '~/composables/report/useReportsPage'
 import { getReportStatsCards } from '~/constants/report/reportStats'
+import {
+  REPORT_EXPORT_BUTTON_BUSY,
+  REPORT_EXPORT_BUTTON_IDLE,
+  REPORT_EXPORT_CANCEL_TEXT,
+  REPORT_EXPORT_CONFIRM_MESSAGE,
+  REPORT_EXPORT_CONFIRM_TEXT,
+  REPORT_EXPORT_CONFIRM_TITLE,
+  REPORT_EXPORT_LOADING_TITLE,
+  REPORT_EXPORT_SUCCESS_MESSAGE,
+  REPORT_EXPORT_SUCCESS_TITLE,
+} from '~/constants/report/reportExportCopy'
 import { getIconBgColor } from '~/constants/ui/statColors'
 import { usePageAnimations } from '~/composables/ui/usePageAnimations'
 import { useProjectFormatting } from '~/composables/project/useProjectFormatting'
@@ -252,11 +301,26 @@ const {
   toggleSelectAll,
   handleTabChange,
   showExportConfirm,
+  isExporting,
+  showExportLoadingModal,
+  showExportSuccessModal,
+  exportMessage,
   handleExportClick,
   confirmExport,
   cancelExport,
+  closeExportSuccessModal,
   REPORT_TABS,
 } = useReportsPage()
+
+const exportConfirmTitle = REPORT_EXPORT_CONFIRM_TITLE
+const exportConfirmMessage = REPORT_EXPORT_CONFIRM_MESSAGE
+const exportConfirmText = REPORT_EXPORT_CONFIRM_TEXT
+const exportCancelText = REPORT_EXPORT_CANCEL_TEXT
+const exportLoadingTitle = REPORT_EXPORT_LOADING_TITLE
+const exportSuccessTitle = REPORT_EXPORT_SUCCESS_TITLE
+const exportSuccessMessage = REPORT_EXPORT_SUCCESS_MESSAGE
+const exportButtonIdle = REPORT_EXPORT_BUTTON_IDLE
+const exportButtonBusy = REPORT_EXPORT_BUTTON_BUSY
 
 const { formatNumber } = useProjectFormatting()
 const animations = usePageAnimations()

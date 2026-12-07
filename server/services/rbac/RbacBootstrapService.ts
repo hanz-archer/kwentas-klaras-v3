@@ -10,6 +10,7 @@ import { RoleRepository } from '../../repositories/rbac/RoleRepository'
 import {
   findMissingPermissionIds,
   findMissingPermissionSeeds,
+  shouldSeedDefaultRolePermissions,
 } from '../../utils/rbac/rbacBootstrapPlan'
 
 let ensureDefaultsPromise: Promise<void> | null = null
@@ -107,9 +108,16 @@ export class RbacBootstrapService {
     keys: readonly string[],
     permissionIdsByKey: Map<string, string>
   ) {
-    const existingIds = new Set(await this.rolePermissionRepository.findPermissionIdsByRoleId(roleId))
-    const missing = findMissingPermissionIds(keys, permissionIdsByKey, existingIds)
+    const existingIds = new Set(
+      await this.rolePermissionRepository.findPermissionIdsByRoleId(roleId)
+    )
 
+    // Do not re-apply default packs after Superadmin customizes the role.
+    if (!shouldSeedDefaultRolePermissions(existingIds)) {
+      return
+    }
+
+    const missing = findMissingPermissionIds(keys, permissionIdsByKey, existingIds)
     if (missing.length === 0) {
       return
     }

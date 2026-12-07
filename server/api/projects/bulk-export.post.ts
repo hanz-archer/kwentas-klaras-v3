@@ -1,6 +1,3 @@
-import { readFileSync } from 'fs'
-import { join, dirname } from 'path'
-import { fileURLToPath } from 'url'
 import ExcelJS from 'exceljs'
 import { ProjectService } from '../../services/project/ProjectService'
 import { ProjectFinancialEnrichmentService } from '../../services/project/ProjectFinancialEnrichmentService'
@@ -8,21 +5,7 @@ import { withErrorHandler } from '../../utils/errorHandler'
 import { categorizeService, getServiceStartRow } from '../../utils/excelServiceCategory'
 import type { ProjectExportData } from '../../types/excel/projectExport'
 import { EXCEL_SERVICE_CATEGORIES, EXCEL_SERVICE_CATEGORY_LIST } from '../../constants/excel/serviceCategories'
-
-function getTemplatePath(): string {
-  const currentFile = fileURLToPath(import.meta.url)
-  const currentDir = dirname(currentFile)
-  
-  const templatePath = join(currentDir, '..', '..', 'templates', 'template_report.xlsx')
-  
-  try {
-    readFileSync(templatePath)
-    return templatePath
-  } catch {
-    const fallbackPath = join(process.cwd(), 'server', 'templates', 'template_report.xlsx')
-    return fallbackPath
-  }
-}
+import { loadReportTemplateBuffer } from '../../utils/excel/loadReportTemplate'
 
 export default defineEventHandler(async (event) => {
   return await withErrorHandler(async () => {
@@ -36,11 +19,10 @@ export default defineEventHandler(async (event) => {
       })
     }
 
-    const templatePath = getTemplatePath()
-    const templateFile = readFileSync(templatePath)
+    const templateFile = await loadReportTemplateBuffer()
 
     const workbook = new ExcelJS.Workbook()
-    await workbook.xlsx.load(templateFile as any)
+    await workbook.xlsx.load(templateFile)
 
     const worksheet = workbook.getWorksheet(1)
     
