@@ -6,8 +6,9 @@ import {
 } from '../reportTemplate'
 
 describe('reportTemplate constants', () => {
-  it('points Nitro storage at the bundled template asset', () => {
+  it('points optional Nitro storage at assets:server', () => {
     assert.equal(REPORT_TEMPLATE_ASSET_NAME, 'template_report.xlsx')
-    assert.equal(REPORT_TEMPLATE_STORAGE_BASE, 'assets:templates')
+    assert.equal(REPORT_TEMPLATE_STORAGE_BASE, 'assets:server')
   })
 })
+

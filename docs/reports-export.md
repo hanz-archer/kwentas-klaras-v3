@@ -13,11 +13,22 @@ Copy lives in `app/constants/report/reportExportCopy.ts`. Logic is in `useReport
 
 ## Excel template on Vercel
 
-The handler loads `server/templates/template_report.xlsx` through Nitro **`serverAssets`** (`assets:templates` → `loadReportTemplateBuffer`).
+Vercel serverless does **not** ship `server/templates/*.xlsx` for `fs.readFileSync` (`ENOENT` under `/var/task/...`).
 
-Do **not** rely on `fs.readFileSync` against `server/templates/...` in production — that path is not present on the Vercel serverless filesystem (`ENOENT` under `/var/task/server/templates/...`).
+`loadReportTemplateBuffer` loads the template in this order:
 
-Configured in `nuxt.config.ts` → `nitro.serverAssets`. Local filesystem is only a fallback for non-bundled runs.
+1. **Inlined base64** — `server/constants/excel/reportTemplateBase64.ts` (reliable on Vercel)
+2. Nitro `assets:server` (optional)
+3. Local filesystem (dev)
+
+Editable source of truth: `server/templates/template_report.xlsx`.
+
+After changing the xlsx, regenerate the inline constant:
+
+```bash
+node scripts/generate-report-template-base64.mjs
+```
+
 
 ## Tests
 

@@ -69,11 +69,11 @@ export default defineNuxtConfig({
 
   nitro: {
     preset: 'vercel',
-    // Bundle Excel templates into the serverless function (Vercel has no raw server/templates on disk).
+    // Optional fallback mount; primary template is inlined as base64 (see loadReportTemplate).
     serverAssets: [
       {
-        baseName: 'templates',
-        dir: './server/templates',
+        baseName: 'server',
+        dir: './server/assets',
       },
     ],
     routeRules: {

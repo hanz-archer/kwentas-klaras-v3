@@ -236,9 +236,9 @@ Key settings in Vercel dashboard:
 ENOENT: no such file or directory, open '/var/task/server/templates/template_report.xlsx'
 ```
 
-**Cause:** Vercel serverless bundles do not ship raw `server/templates` files when read via `fs` from `cwd`.
+**Cause:** Vercel serverless bundles do not ship raw `server/templates` files for `fs` reads.
 
-**Solution:** Bundle templates with Nitro `serverAssets` and load via `loadReportTemplateBuffer` / `useStorage('assets:templates')`. See `docs/reports-export.md`.
+**Solution:** Load the inlined base64 template via `loadReportTemplateBuffer` (`server/constants/excel/reportTemplateBase64.ts`). Regenerate after editing the xlsx with `node scripts/generate-report-template-base64.mjs`. See `docs/reports-export.md`.
 
 ### Error: "No prebuilt output found"
 
