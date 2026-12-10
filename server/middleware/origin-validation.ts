@@ -1,47 +1,32 @@
 import { IS_PRODUCTION } from '../constants/environment'
+import {
+  parseAllowedOrigins,
+  resolveOriginValidation,
+} from '../utils/originValidation/originValidation'
 
 export default defineEventHandler((event) => {
   if (!IS_PRODUCTION) {
     return
   }
 
-  const origin = getHeader(event, 'origin')
-  const referer = getHeader(event, 'referer')
-  const allowedOrigins = process.env.ALLOWED_ORIGINS?.split(',') || []
-
+  const allowedOrigins = parseAllowedOrigins(process.env.ALLOWED_ORIGINS)
   if (allowedOrigins.length === 0) {
     return
   }
 
-  const requestOrigin = origin || (referer ? new URL(referer).origin : null)
-
-  if (!requestOrigin) {
-    const method = getMethod(event)
-    if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS') {
-      return
-    }
-    throw createError({
-      statusCode: 403,
-      message: 'Origin header required'
-    })
-  }
-
-  const isAllowed = allowedOrigins.some(allowed => {
-    if (allowed.includes('*')) {
-      const pattern = allowed.replace(/\*/g, '.*')
-      return new RegExp(`^${pattern}$`).test(requestOrigin)
-    }
-    return allowed === requestOrigin
+  const result = resolveOriginValidation({
+    method: getMethod(event),
+    origin: getHeader(event, 'origin'),
+    allowedOrigins,
   })
 
-  if (!isAllowed) {
-    throw createError({
-      statusCode: 403,
-      message: 'Origin not allowed'
-    })
+  if (!result.allowed) {
+    throw createError({ statusCode: 403, message: result.message })
   }
 
-  setHeader(event, 'Access-Control-Allow-Origin', requestOrigin)
-  setHeader(event, 'Access-Control-Allow-Credentials', 'true')
-  setHeader(event, 'Vary', 'Origin')
+  if (result.corsOrigin) {
+    setHeader(event, 'Access-Control-Allow-Origin', result.corsOrigin)
+    setHeader(event, 'Access-Control-Allow-Credentials', 'true')
+    setHeader(event, 'Vary', 'Origin')
+  }
 })
